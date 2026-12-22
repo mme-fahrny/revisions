@@ -228,3 +228,15 @@
 .arreter-serie { margin-top: .9rem; }
 .correction summary::before { content: "▸"; margin-right: .5rem; color: var(--accent); }
 .correction[open] summary::before { content: "▾"; }
+
+/* ---------- Module B : solides ---------- */
+.figure-geo .fig-case { fill: var(--accent-doux); fill-opacity: 1; stroke: var(--texte); stroke-width: 1.6; }
+.figure-geo .fig-cube-avant { fill: var(--surface); fill-opacity: 1; stroke: var(--texte); stroke-width: 1.4; stroke-linejoin: round; }
+.figure-geo .fig-cube-dessus { fill: var(--accent-doux); fill-opacity: 1; stroke: var(--texte); stroke-width: 1.4; stroke-linejoin: round; }
+.figure-geo .fig-cube-cote { fill: var(--surface-2); fill-opacity: 1; stroke: var(--texte); stroke-width: 1.4; stroke-linejoin: round; }
+.figure-geo .fig-cube-marque { fill: var(--focus); fill-opacity: .75; }
+.option .figure-geo { max-width: 10rem; margin: .3rem 0 0; }
+.nom-dessin { display: block; font-weight: 600; }
+.autre-appli { margin-top: 1.5rem; padding: .9rem 1rem; border-radius: var(--rayon, 10px); background: var(--surface-2); }
+.autre-appli h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.autre-appli ul { margin: .3rem 0 0; padding-left: 1.2rem; }

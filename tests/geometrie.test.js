@@ -91,6 +91,56 @@ function angleMethode(t) {
   return /angle voisin|autre moitié de la droite/.test(t) ? 180 - v : v;
 }
 
+/* ---------- module B : recalculs indépendants ---------- */
+function aretesDe(sol) {
+  var l = [];
+  sol.faces.forEach(function (f) { f.forEach(function (i, k) { var j = f[(k + 1) % f.length], cl = Math.min(i, j) + '-' + Math.max(i, j); if (l.indexOf(cl) < 0) l.push(cl); }); });
+  return l;
+}
+/** Arête cachée : son milieu, regardé depuis l'observateur, est derrière une face (lancer de rayon). */
+function cacheesParRayons(sol, vue) {
+  var a = vue.angle * Math.PI / 180, w = [0.5 * Math.cos(a) * vue.s, -1, 0.5 * Math.sin(a) * vue.v];
+  function sub(p, q) { return [p[0] - q[0], p[1] - q[1], p[2] - q[2]]; }
+  function cr(p, q) { return [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; }
+  function dt(p, q) { return p[0] * q[0] + p[1] * q[1] + p[2] * q[2]; }
+  function dansFace(P, f) { // P dans le polygone convexe f (même côté de chaque bord)
+    var pts = f.map(function (i) { return sol.sommets[i]; }), n = cr(sub(pts[1], pts[0]), sub(pts[2], pts[0])), signe = 0;
+    for (var k = 0; k < pts.length; k++) {
+      var v = dt(cr(sub(pts[(k + 1) % pts.length], pts[k]), sub(P, pts[k])), n);
+      if (Math.abs(v) < 1e-9) continue;
+      if (!signe) signe = Math.sign(v); else if (Math.sign(v) !== signe) return false;
+    }
+    return true;
+  }
+  return aretesDe(sol).filter(function (cl) {
+    var ij = cl.split('-').map(Number), A = sol.sommets[ij[0]], B = sol.sommets[ij[1]];
+    var M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2];
+    return sol.faces.some(function (f) {
+      if (f.indexOf(ij[0]) >= 0 && f.indexOf(ij[1]) >= 0) return false;
+      var p0 = sol.sommets[f[0]], n = cr(sub(sol.sommets[f[1]], p0), sub(sol.sommets[f[2]], p0)), den = dt(n, w);
+      if (Math.abs(den) < 1e-12) return false;
+      var t = dt(n, sub(p0, M)) / den;
+      if (t <= 1e-6) return false;
+      return dansFace([M[0] + t * w[0], M[1] + t * w[1], M[2] + t * w[2]], f);
+    });
+  });
+}
+function vDessus(h) { var g = []; for (var r = h.length - 1; r >= 0; r--) g.push(h[r].map(function (x) { return x ? 1 : 0; })); return g; }
+function pile(hs) { var m = 0; hs.forEach(function (x) { if (x > m) m = x; }); var g = []; for (var z = m; z > 0; z--) g.push(hs.map(function (x) { return x >= z ? 1 : 0; })); return g; }
+function vFace(h) { var hs = []; for (var c = 0; c < h[0].length; c++) { var m = 0; for (var r = 0; r < h.length; r++) m = Math.max(m, h[r][c]); hs.push(m); } return pile(hs); }
+function vDroite(h) { return pile(h.map(function (l) { var m = 0; l.forEach(function (x) { m = Math.max(m, x); }); return m; })); }
+/** Développement de pavé : six faces dont l'aire totale est celle du pavé, bande qui alterne, dessus et dessous de part et d'autre. */
+function patronOk(a, b, c, d) {
+  var faces = d.bande.map(function (w) { return [w, d.c]; }).concat(d.caps.map(function (cp) { return [cp.w, cp.hgt]; }));
+  if (faces.length !== 6) return false;
+  var aire = faces.reduce(function (s2, f) { return s2 + f[0] * f[1]; }, 0);
+  if (aire !== 2 * (a * b + a * c + b * c)) return false;
+  var tour = d.bande.join() === [a, b, a, b].join() || d.bande.join() === [b, a, b, a].join() || a === b;
+  var cotes = d.caps[0].haut !== d.caps[1].haut;
+  var formes = d.caps.every(function (cp) { return cp.w === d.bande[cp.i] && [cp.w, cp.hgt].sort().join() === [a, b].sort().join(); });
+  return tour && cotes && formes;
+}
+
 var verdicts = {}, positions = {};
 function verdict(q, vrai) {
   verifierQue(bonne(q).indexOf(vrai ? 'Vrai' : 'Faux') === 0, q.objectif + ' : verdict de la bonne réponse', brut(q.enonce));
@@ -148,6 +198,7 @@ function controler(q) {
     case 'ordre':
       var att = q.reponse.ordre.map(function (i) { return brut(q.etapesOrdre[i]); });
       var motifs = c.modele === 'triangle' ? [/^Tracer le segment/, /^Tracer un arc/, /^Tracer un arc/, /^Nommer/, /^Tracer les segments/]
+        : c.modele === 'pave' ? [/^Dessiner la face avant/, /arête fuyante/, /face arrière/, /pointillé/]
         : c.modele === '45' ? [/^Tracer une droite d/, /centre O qui coupe d/, /centres A et B/, /demi-droite OC/, /coupe la demi-droite OC en D/, /centres A et D/, /demi-droite OE/]
         : c.modele === 'report' ? [/centre O ;/, /centre Oʹ/, /écartement AB/, /centre Aʹ/, /demi-droite OʹBʹ/] : [/^Tracer une demi-droite/, /centre O /, /centre A ;/, /demi-droite OB/];
       verifierQue(att.length === motifs.length && att.every(function (t, i) { return motifs[i].test(t); }), cle + ' : ordre attendu', att.join(' / '));
@@ -174,6 +225,35 @@ function controler(q) {
       return;
     case 'bissectrices': rep(c.depart / Math.pow(2, c.fois)); return;
     case 'tangente': rep(90 - d[0]); return;
+    case 'cachees':
+      var vraies = cacheesParRayons(c.solide, c.vue);
+      q.choix.forEach(function (x, i) { var e = c.montrees[i]; verifierQue(!!x.juste === vraies.indexOf(e[0] + '-' + e[1]) >= 0, cle + ' : arête cachée mal corrigée', brut(x.h)); });
+      verifierQue(vraies.length >= 1 && vraies.every(function (k) { return c.montrees.some(function (e) { return e[0] + '-' + e[1] === k; }); }), cle + ' : arête cachée absente des choix', vraies.join());
+      return;
+    case 'erreurPerspective':
+      var vr = cacheesParRayons(c.solide, c.vue), dess = c.dessinees.map(function (e) { return e[0] + '-' + e[1]; });
+      var fautes = aretesDe(c.solide).filter(function (k) { return (vr.indexOf(k) >= 0) !== (dess.indexOf(k) >= 0); });
+      verifierQue(fautes.length === 1 && fautes[0] === c.faute[0] + '-' + c.faute[1], cle + ' : pas exactement une arête mal dessinée', fautes.join());
+      var nomF = '[' + c.solide.noms[c.faute[0]] + c.solide.noms[c.faute[1]] + ']';
+      verifierQue(bonne(q) === nomF, cle + ' : mauvaise bonne réponse', bonne(q) + ' / ' + nomF); return;
+    case 'fuyante': rep(c.b / c.red); return;
+    case 'vues':
+      var att = { dessus: vDessus(c.h), face: vFace(c.h), droite: vDroite(c.h) }[c.cible];
+      c.grilles.forEach(function (g, i) { verifierQue((JSON.stringify(g) === JSON.stringify(att)) === !!q.choix[i].juste, cle + ' : vue mal corrigée', JSON.stringify(c.h) + ' ' + c.cible + ' ' + JSON.stringify(g)); });
+      return;
+    case 'coordonnees':
+      var tl = c.taille;
+      verifierQue(c.y === 1 || c.z === tl[2] || c.x === tl[0], cle + ' : cube coloré invisible', JSON.stringify(c));
+      verifierQue(c.x >= 1 && c.x <= tl[0] && c.y >= 1 && c.y <= tl[1] && c.z >= 1 && c.z <= tl[2], cle + ' : cube hors du pavé', JSON.stringify(c));
+      bonneEst('(' + c.x + ' ; ' + c.y + ' ; ' + c.z + ')'); return;
+    case 'patronPave':
+      c.options.forEach(function (o, i) { verifierQue(patronOk(c.a, c.b, c.c, o) === !!q.choix[i].juste, cle + ' : développement mal corrigé', JSON.stringify(o)); });
+      return;
+    case 'longueurPatron':
+      if (c.cas === 'prisme') { verifierQue(Math.pow(Math.max.apply(null, c.cotes), 1) < c.cotes.reduce(function (s2, x) { return s2 + x; }, 0) - Math.max.apply(null, c.cotes), cle + ' : triangle impossible', c.cotes.join()); rep(c.cotes[0] + c.cotes[1] + c.cotes[2]); }
+      else rep(c.cas === 'bande' ? c.a + c.b + c.a + c.b : c.b + c.c + c.b);
+      return;
+    case 'solidePatron': bonneEst({ cube: 'Cube', pave: 'Pavé droit', prisme: 'Prisme droit à base triangulaire', pyramideCarree: 'Pyramide à base carrée', tetraedre: 'Pyramide à base triangulaire', cylindre: 'Cylindre', cone: 'Cône' }[c.solide]); return;
     case 'vf': verdict(q, c.vrai); return;
   }
   verifierQue(false, 'contrôle inconnu : ' + c.type, det);

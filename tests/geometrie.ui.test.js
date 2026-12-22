@@ -179,9 +179,11 @@ async function tousLesModeles(page, ctx, niveau) {
     await page.waitForSelector('[data-module="A"]');
     await pasDeDefilement(page, ctx + ' accueil');
     await capture(page, ctx + '-accueil');
-    verifier(await page.locator('[data-module-inactif="B"]').count() === 1, 'module non prêt proposé');
+    verifier(await page.locator('[data-module-inactif="C"]').count() === 1, 'module non prêt proposé');
     if (cf.profil.annee === 9) { await toucher(page, '[data-module="A"]'); verifier(await page.locator('#obj-A10-polygones').count() === 0, 'objectif de 10e proposé en 9e'); verifier((await page.locator('#obj-A9-lieux').count() === 1) === (cf.profil.niveau === 2), 'objectif de niveau 2 mal proposé'); await toucher(page, 'text=← Modules'); }
     await serie(page, 'A', ctx);
+    await serie(page, 'B', ctx);
+    verifier(await page.locator('#autre-appli li').count() >= 4, 'objectifs de l\'autre appli non signalés (' + ctx + ')');
     verifier(await tousLesModeles(page, ctx, cf.profil.niveau) > 15, 'trop peu de modèles testés');
     verifier(await page.evaluate(function () { return !!localStorage.getItem('revisions.geometrie.progression'); }), 'progression non enregistrée');
     // clavier à l'écran : il écrit dans le champ actif
@@ -190,10 +192,11 @@ async function tousLesModeles(page, ctx, niveau) {
     verifier(await page.inputValue('#reponse') === '45', 'clavier à l\'écran (' + ctx + ')');
     // aperçu de l'enseignante
     await page.goto(url + 'apercu.html');
-    for (var nv of ['Niveau 1', 'Niveau 2']) for (var d = 1; d <= 4; d++) {
+    for (var md of ['A – ', 'B – ']) for (var nv of ['Niveau 1', 'Niveau 2']) for (var d = 1; d <= 4; d++) {
+      await page.click('[data-groupe="module"] button:has-text("' + md + '")');
       await page.click('[data-groupe="niveau"] button:has-text("' + nv + '")');
       await page.click('[data-groupe="difficulte"] button:has-text("' + d + '")');
-      verifier(await page.locator('.q-apercu').count() >= 12 && await page.locator('.erreur-apercu').count() === 0, 'aperçu incomplet ' + nv + ' ' + d);
+      verifier(await page.locator('.q-apercu').count() >= (md === 'A – ' ? 12 : 5) && await page.locator('.erreur-apercu').count() === 0, 'aperçu incomplet ' + md + nv + ' ' + d);
       await pasDeDefilement(page, ctx + ' aperçu ' + nv + ' ' + d);
     }
     verifier(erreurs.length === 0, 'erreurs console (' + ctx + ') : ' + erreurs.join(' | '));

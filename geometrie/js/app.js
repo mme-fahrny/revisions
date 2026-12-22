@@ -92,6 +92,14 @@
     });
     r.appendChild(liste);
 
+    // objectifs de géométrie travaillés dans l'autre appli (pas de doublon)
+    r.appendChild(el('div', { 'class': 'autre-appli', id: 'autre-appli' }, [
+      el('h3', { texte: 'Dans l\'appli « Surfaces, solides et mesures »' }),
+      el('p', { texte: 'Certains objectifs de géométrie sont travaillés dans l\'autre appli, pour ne pas les faire deux fois :' }),
+      el('ul', {}, A.AILLEURS.map(function (t) { return el('li', { texte: t }); })),
+      el('p', {}, [el('a', { href: '../mesures/', texte: 'Ouvrir l\'appli « Surfaces, solides et mesures »' })])
+    ]));
+
     r.appendChild(el('p', { 'class': 'petit', texte: 'Profil actuel : ' + Profil.texte() + '. Les objectifs des années précédentes restent disponibles en révision.' }));
   }
 

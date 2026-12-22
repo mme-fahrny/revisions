@@ -47,7 +47,8 @@
     sommeTriangle: 'Somme des angles d\'un triangle', circonscrit: 'Cercle circonscrit à un triangle et médiatrices',
     inscrit: 'Cercle inscrit dans un triangle et bissectrices', hauteurs: 'Hauteurs d\'un triangle et orthocentre',
     medianes: 'Médianes et centre de gravité', quadrilatere: 'Quadrilatère', quadrilateresParticuliers: 'Quadrilatères particuliers',
-    classementQuadrilateres: 'Classement des quadrilatères', siAlors: 'Si… alors…', contreExemple: 'Contre-exemple'
+    classementQuadrilateres: 'Classement des quadrilatères', siAlors: 'Si… alors…', contreExemple: 'Contre-exemple',
+    perspective: 'La perspective cavalière', developpement: 'Le développement', vues: 'Représentations d\'un solide'
   };
 
   var PRENOMS = ['Léa', 'Noah', 'Elif', 'Luca', 'Amélie', 'Yanis', 'Sara', 'Mattia', 'Inès',
