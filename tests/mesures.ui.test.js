@@ -100,6 +100,20 @@ async function manipuler(page, ctx) {
     var att2 = await page.evaluate(function (m) { return MesuresOutils.texteHeure(m); }, v.d.debut + v.s / 60);
     verifier(fin === att2, 'frise : ' + fin + ' au lieu de ' + att2);
   }
+  else {
+    var regs = await page.evaluate(function () { var q = MesuresApp.questionCourante(), S = MesuresScenes.SCENES[q.visuel.type]; return S ? S.reglages(q.visuel).map(function (r) { return { options: !!r.options, but: r.but }; }) : null; });
+    verifier(!!regs, 'outil inconnu : ' + v.t);
+    for (var g = 0; regs && g < regs.length; g++) {
+      if (regs[g].options) {
+        await toucher(page, '.option-scene[data-reglage="' + g + '"][data-valeur="' + regs[g].but + '"]');
+        verifier(await page.getAttribute('.option-scene[data-reglage="' + g + '"][data-valeur="' + regs[g].but + '"]', 'aria-pressed') === 'true', 'option non active (' + v.t + ')');
+      } else {
+        await page.locator('input[data-reglage="' + g + '"]').fill(String(regs[g].but));
+        verifier(Math.abs(Number(await page.inputValue('input[data-reglage="' + g + '"]')) - regs[g].but) < 1e-9, 'position utile inaccessible (' + v.t + ' ' + regs[g].but + ')');
+      }
+    }
+    verifier((await page.textContent('.message-outil')).length > 5 && !/NaN|undefined/.test(await page.innerHTML('.question')), 'scène sans message ou figure invalide (' + v.t + ')');
+  }
   await pasDeDefilement(page, ctx + ' visuel ' + v.t);
   await capture(page, ctx + '-visuel-' + v.t);
 }
@@ -111,19 +125,21 @@ async function serie(page, module, ctx) {
   await capture(page, ctx + '-' + module + '-reglages');
   await toucher(page, 'text=Tout cocher');
   await toucher(page, '#commencer');
-  var modes = ['juste', 'corrige', 'faux'], justes = 0;
+  var modes = ['juste', 'corrige', 'faux'], justes = 0, comptees = 0, justesComptees = 0;
   for (var i = 0; i < 10; i++) {
     await page.waitForSelector('#verifier');
     await pasDeDefilement(page, ctx + ' question ' + (i + 1));
     await manipuler(page, ctx);
+    var compte = await page.evaluate(function () { return MesuresApp.questionCourante().compte !== false; });
     await repondre(page, modes[i % 3], ctx);
-    if (modes[i % 3] !== 'faux') justes++;
+    if (compte) comptees++;
+    if (modes[i % 3] !== 'faux') { justes++; if (compte) justesComptees++; }
     await pasDeDefilement(page, ctx + ' correction ' + (i + 1));
     if (i < 3) await capture(page, ctx + '-' + module + '-q' + (i + 1));
     await toucher(page, '#suivant');
   }
   await page.waitForSelector('.table-bilan');
-  verifier((await page.textContent('.score')).trim().indexOf(justes + ' / 10') === 0, 'score : ' + await page.textContent('.score'));
+  verifier((await page.textContent('.score')).trim().indexOf(justesComptees + ' / ' + comptees) === 0, 'score : ' + await page.textContent('.score'));
   await pasDeDefilement(page, ctx + ' bilan');
   await capture(page, ctx + '-' + module + '-bilan');
   await toucher(page, '#refaire');
@@ -133,14 +149,16 @@ async function serie(page, module, ctx) {
 }
 
 /** Toutes les questions à outil visuel du module, à chaque difficulté. */
-async function visuels(page, ctx, niveau) {
-  var n = await page.evaluate(function (niveau) {
+async function visuels(page, ctx, niveau, annee) {
+  var n = await page.evaluate(function (c) {
+    var niveau = c[0];
     var A = window.Mesures, al = new Maths.Alea(4321), qs = [];
-    A.objectifs.filter(function (o) { return o.niveaux.indexOf(niveau) >= 0; }).forEach(function (o) {
+    A.objectifs.filter(function (o) { return o.annee === c[1] && o.niveaux.indexOf(niveau) >= 0; }).forEach(function (o) {
       [1, 2, 3, 4].forEach(function (d) { A.modelesDe(o, A.palier(d, niveau)).filter(function (m) { return m.type === 'visuel'; }).forEach(function (m) { qs.push(A.creerDepuis(o, m, al, d, { niveau: niveau })); }); });
     });
-    MesuresApp.demarrerSerie(qs); return qs.length;
-  }, niveau);
+    if (qs.length) MesuresApp.demarrerSerie(qs); return qs.length;
+  }, [niveau, annee]);
+  if (!n) return;
   for (var i = 0; i < n; i++) {
     await page.waitForSelector('#verifier');
     await manipuler(page, ctx);
@@ -158,29 +176,37 @@ async function visuels(page, ctx, niveau) {
     { largeur: 360, theme: 'light', profil: { annee: 9, niveau: 1 }, mobile: true },
     { largeur: 360, theme: 'dark', profil: { annee: 10, niveau: 2 }, mobile: true },
     { largeur: 1280, theme: 'light', profil: { annee: 10, niveau: 1 } },
-    { largeur: 1280, theme: 'dark', profil: { annee: 9, niveau: 2 } }
+    { largeur: 1280, theme: 'dark', profil: { annee: 9, niveau: 2 } },
+    { largeur: 360, theme: 'light', profil: { annee: 11, niveau: 1 }, mobile: true },
+    { largeur: 1280, theme: 'dark', profil: { annee: 11, niveau: 2 } }
   ];
-  await Promise.all(configs.map(async function (cf) { // en parallèle : quatre fenêtres indépendantes
-    var ctx = cf.largeur + 'px-' + cf.theme;
+  await Promise.all(configs.map(async function (cf) { // en parallèle : six fenêtres indépendantes
+    var ctx = cf.largeur + 'px-' + cf.theme + '-' + cf.profil.annee + 'e';
     var contexte = await navigateur.newContext({ viewport: { width: cf.largeur, height: 800 }, colorScheme: cf.theme, hasTouch: true, isMobile: !!cf.mobile });
     await contexte.addInitScript(function (p) { try { localStorage.setItem('revisions.profil', JSON.stringify(p)); } catch (e) { /* rien */ } }, cf.profil);
-    var page = await contexte.newPage(), erreurs = [];
+    var page = await contexte.newPage(), erreurs = []; page.setDefaultTimeout(10000);
     page.on('console', function (m) { if (m.type() === 'error' || m.type() === 'warning') erreurs.push(m.text()); });
     page.on('pageerror', function (e) { erreurs.push('exception : ' + e.message); });
     await page.goto(url);
     await page.waitForSelector('[data-module="A"]');
     await pasDeDefilement(page, ctx + ' accueil');
     await capture(page, ctx + '-accueil');
-    verifier(await page.locator('[data-module-inactif="B"]').count() === 1, 'module non prêt proposé');
+    verifier(!/En préparation/.test(await page.textContent('body')), 'module encore annoncé comme non prêt');
     if (cf.profil.annee === 9) { await toucher(page, '[data-module="A"]'); verifier(await page.locator('#obj-A10-vol').count() === 0, 'objectif de 10e proposé en 9e'); await toucher(page, 'text=← Modules'); }
-    await serie(page, 'A', ctx);
-    await visuels(page, ctx, cf.profil.niveau);
+    var mods = await page.evaluate(function () { return Array.prototype.map.call(document.querySelectorAll('[data-module]'), function (b) { return b.getAttribute('data-module'); }); });
+    if (cf.profil.annee === 11) verifier(mods.join('') === 'ABCDEFG', 'modules proposés en 11e : ' + mods);
+    for (var mo of mods) await serie(page, mo, ctx);
+    await visuels(page, ctx, cf.profil.niveau, cf.profil.annee);
     verifier(await page.evaluate(function () { return !!localStorage.getItem('revisions.mesures.progression'); }), 'progression non enregistrée');
     // clavier à l'écran : il écrit dans le champ actif
     await page.evaluate(function () { var A = Mesures, o = A.parId['A9-tps']; MesuresApp.demarrerSerie([A.creerDepuis(o, o.modeles[1], new Maths.Alea(5), 2, { niveau: 1 })]); });
     await toucher(page, '[data-reponse="0"]'); await toucher(page, '.clavier button:has-text("4")');
     await toucher(page, '[data-reponse="1"]'); await toucher(page, '.clavier button:has-text("7")');
     verifier(await page.inputValue('#reponse') === '4' && await page.inputValue('#reponse-2') === '7', 'clavier : mauvais champ (' + ctx + ')');
+    // bouton π : l'écriture exacte est acceptée
+    await page.evaluate(function () { var A = Mesures, al = new Maths.Alea(7), q = null; A.objectifs.forEach(function (o) { o.modeles.forEach(function (m) { for (var i = 0; i < 5 && !q && o.annee === 10; i++) { var x = A.creerDepuis(o, m, al, 2, { niveau: 2 }); if (x && x.reponse.type === 'approx' && x.reponse.pi) q = x; } }); }); MesuresApp.demarrerSerie([q]); });
+    await toucher(page, '[data-reponse="0"]'); await toucher(page, '.bouton-pi');
+    verifier(await page.inputValue('#reponse') === 'π', 'bouton π sans effet (' + ctx + ')');
     // aperçu de l'enseignante
     await page.goto(url + 'apercu.html');
     for (var nv of ['Niveau 1', 'Niveau 2']) for (var d = 1; d <= 4; d++) {
