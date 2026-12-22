@@ -35,9 +35,12 @@
       paliers: ['Hypoténuse à calculer, longueurs entières ; relation à reconnaître.', 'Côté de l\'angle droit, ou hypoténuse à arrondir.', 'Réciproque, diagonale d\'un rectangle, hauteur d\'un triangle isocèle.', 'Losange, trapèze, situations de la vie courante.', 'Deux triangles à la suite ; en 11e, longueurs dans l\'espace et valeurs exactes.'] },
     { id: 'D', titre: 'Solides', description: 'Volumes et aires des solides, développements.', debut: 9, pret: true,
       paliers: ['Une formule, dimensions entières ; en 10e et 11e, aire de la base ou rayon donné.', 'Aire totale, une unité différente, un diamètre au lieu du rayon, aire de la base à calculer.', 'Dimension manquante, litres, solide composé ou aire d\'un cylindre.', 'Problèmes de la vie courante, théorème de Pythagore dans un solide, deux solides assemblés.', 'Trois unités mélangées, solides creux ou tronqués, rayon à trouver à partir du volume.'] },
-    { id: 'E', titre: 'Thalès et figures semblables', description: 'Rapports égaux, calculs de longueurs, problèmes.', debut: 11, pret: false },
-    { id: 'F', titre: 'Angles', description: 'Triangles, quadrilatères, polygones, angles et parallèles.', debut: 9, pret: false },
-    { id: 'G', titre: 'Vitesse, débit, masse volumique', description: 'Grandeurs composées et changements d\'unités.', debut: 11, pret: false }
+    { id: 'E', titre: 'Thalès et figures semblables', description: 'Rapports égaux, calculs de longueurs, problèmes.', debut: 11, pret: true,
+      paliers: ['Rapports égaux, une longueur à calculer, nombres entiers.', 'Côté du grand triangle, nombres décimaux ; rapport d\'agrandissement.', 'Une partie de côté à calculer d\'abord, réduction d\'une aire.', 'Deux étapes, triangles croisés, hauteur ou largeur inaccessible.', 'Plusieurs longueurs manquantes, problème à partir d\'une aire.'] },
+    { id: 'F', titre: 'Angles', description: 'Triangles, quadrilatères, polygones, angles et parallèles.', debut: 9, pret: true,
+      paliers: ['Une propriété, un angle à calculer.', 'Triangle rectangle ou isocèle, angles et parallèles.', 'Quadrilatère, polygone, deux propriétés à enchaîner.', 'Figures composées, propriété à reconnaître soi-même.', 'Mise en équation, tracé à ajouter, plusieurs étapes.'] },
+    { id: 'G', titre: 'Vitesse, débit, masse volumique', description: 'Grandeurs composées et changements d\'unités.', debut: 11, pret: true,
+      paliers: ['Une division ou une multiplication, unités déjà accordées.', 'Durées en minutes ou en secondes, grandeur manquante.', 'Conversions entre unités composées : km/h et m/s, l/min et m³/h, g/cm³ et kg/m³.', 'Volume à calculer d\'abord, vitesse moyenne sur deux parties.', 'Aller et retour, croisement, deux débits, cylindre ou mélange.'] }
   ];
 
   var objectifs = [];

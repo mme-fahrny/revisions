@@ -81,7 +81,7 @@ function dim(t, R) {
   if (typeof t === 'number') return t;
   var x = /^R(?:\*([\d.]+))?$/.exec(t); if (x) return R * (x[1] ? Number(x[1]) : 1);
   var y = /^([\d',.π]+)[\s\u00a0]*(.*)$/.exec(t); if (!y) throw new Error('mesure illisible : ' + t);
-  if (y[2] && y[2] !== '°' && y[2] !== '%' && y[2] !== 'CHF' && !UG[y[2]]) throw new Error('unité inconnue : ' + t);
+  if (y[2] && y[2] !== '°' && y[2] !== '%' && y[2] !== 'CHF' && y[2] !== 'côtés' && !UG[y[2]]) throw new Error('unité inconnue : ' + t);
   return nombreDe(y[1]) * (UG[y[2]] ? UG[y[2]][0] : 1);
 }
 function lacets(P) { var s = 0; P.forEach(function (p, i) { var q = P[(i + 1) % P.length]; s += p[0] * q[1] - p[1] * q[0]; }); return Math.abs(s) / 2; }
@@ -135,12 +135,35 @@ function polynome(t, x) { // « 4x² – πx² + 3 »
     return s + (z[1] ? -1 : 1) * (z[2] ? Number(z[2].replace(',', '.')) : 1) * (z[3] ? Math.PI : 1) * (z[4] ? (z[5] ? x * x : x) : 1);
   }, 0);
 }
+function polaire(r, a) { return [r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.PI / 180)]; }
+function ouvert(S, A, B) { var u = [A[0] - S[0], A[1] - S[1]], v = [B[0] - S[0], B[1] - S[1]]; return Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])) * 180 / Math.PI; }
+function couper(P, a, Q, b) { var u = polaire(1, a), v = polaire(1, b), D = u[0] * v[1] - u[1] * v[0], t = ((Q[0] - P[0]) * v[1] - (Q[1] - P[1]) * v[0]) / D; return [P[0] + t * u[0], P[1] + t * u[1]]; }
 var AUTRES = {
   carreMoinsDisque: function (d) { return d.c * d.c - disq(d.c / 2); }, couronne: function (d) { return disq(d.R) - disq(d.r); }, carreTrou: function (d) { return d.a * d.a - d.b * d.b; },
   produit: function (d) { return d.l.reduce(function (s, x) { return s * x; }, 1); }, quotient: function (d) { return d.n / d.d; },
   // droites et triangles rectangles, par coordonnées
   hyp: function (d) { return dd([d.a, 0], [0, d.b]); }, cat: function (d) { var x = 0, y = d.c; for (var i = 0; i < 80; i++) { var z = (x + y) / 2; if (dd([d.a, 0], [0, z]) < d.c) x = z; else y = z; } return x; },
   points: function (d) { return dd(d.l.slice(0, d.l.length / 2), d.l.slice(d.l.length / 2)); },
+  // Thalès, par coordonnées : M sur AB, puis intersection de la parallèle à BC avec AC
+  thalesPts: function (d) { var ab = d.ab !== undefined ? d.ab : d.am + d.mb, A = [0, 0], B = [ab, 0], C = d.ac !== undefined && d.bc !== undefined ? (function () { var x = (ab * ab + d.ac * d.ac - d.bc * d.bc) / (2 * ab); return [x, Math.sqrt(d.ac * d.ac - x * x)]; })() : d.ac !== undefined ? [d.ac * Math.cos(1), d.ac * Math.sin(1)] : [ab - d.bc * Math.cos(1), d.bc * Math.sin(1)];
+    var M = [d.am, 0], v = [C[0] - B[0], C[1] - B[1]], t = (M[0] * C[1] - M[1] * C[0]) / (v[1] * C[0] - v[0] * C[1]); return { A: A, B: B, C: C, M: M, N: [M[0] + t * v[0], M[1] + t * v[1]] }; },
+  mn: function (d) { var p = AUTRES.thalesPts(d); return dd(p.M, p.N); }, an: function (d) { var p = AUTRES.thalesPts(d); return dd(p.A, p.N); }, nc: function (d) { var p = AUTRES.thalesPts(d); return dd(p.C, p.N); },
+  periTrap: function (d) { var p = AUTRES.thalesPts(d); return brisee([p.M, p.B, p.C, p.N], true); },
+  aireAMN: function (d) { var h = 2 * d.S / d.ab; return lacets([[0, 0], [d.am, 0], [0.3 * d.am, h * d.am / d.ab]]); },
+  quotDiff: function (d) { return dd([d.a, 0], [d.a * d.k, 0]); }, hauteurRect: function (d) { return 2 * lacets([[0, 0], [d.a, 0], [0, d.b]]) / dd([d.a, 0], [0, d.b]); },
+  // angles, mesurés sur des points construits
+  angTri: function (d) { var C = couper([0, 0], d.a, [1, 0], 180 - d.b); return ouvert(C, [0, 0], [1, 0]); },
+  angPara: function (d) { var t = d.t * Math.PI / 180, D = [Math.cos(t), Math.sin(t)], P = [[0, 0], [2, 0], [2 + D[0], D[1]], D]; return ouvert(P[d.i], P[(d.i + 1) % 4], P[(d.i + 3) % 4]); },
+  carreEqui: function (d) { var h = Math.sqrt(3) / 2; return d.k ? ouvert([0, 0], [0.5, 1 + h], [0, 1]) : ouvert([0, 1], [0, 0], [0.5, h]); },
+  diagRect: function (d) { var b = Math.tan(d.t * Math.PI / 180); return ouvert([0.5, b / 2], [1, b], [0, b]); },
+  isoPara: function (d) { var t = d.t * Math.PI / 180, D = [Math.cos(t), Math.sin(t)]; return ouvert(D, [2 * D[0], 0], [D[0] + 9, D[1]]); },
+  secante: function (d) { var a = [0, d.t, 180, 180 + d.t, 360]; return ouvert([0, 0], polaire(1, a[d.i]), polaire(1, a[d.i + 1])); },
+  zigzag: function (d) { return ouvert([0, 0], [1 / Math.tan(d.a * Math.PI / 180), 1], [1 / Math.tan(d.b * Math.PI / 180), -1]); },
+  somPol: function (d) { return d.n * AUTRES.intReg(d); }, intReg: function (d) { var w = 360 / d.n; return ouvert(polaire(1, 0), polaire(1, w), polaire(1, -w)); }, centreReg: function (d) { return ouvert([0, 0], polaire(1, 0), polaire(1, 360 / d.n)); },
+  inscrit: function (d) { return ouvert(polaire(1, d.c + (360 - d.c) * 0.37), polaire(1, 0), polaire(1, d.c)); },
+  insIso: function (d) { return d.b >= 90 ? -1 : AUTRES.inscrit({ c: ouvert([0, 0], polaire(1, 180 + d.b), polaire(1, -d.b)) }); },
+  petitArc: function (d) { return ouvert(polaire(1, d.c * 0.4), polaire(1, 0), polaire(1, d.c)); },
+  thaB: function (d) { return ouvert([1, 0], [-1, 0], polaire(1, 2 * d.a)); },
   // solides
   pav: function (d, g) { return g === 'V' ? tranches(function () { return lacets(FORMES.rect(d)); }, d.c) : g === 'L' ? brisee(FORMES.rect(d), true) * d.c : 2 * lacets(FORMES.rect(d)) + brisee(FORMES.rect(d), true) * d.c; },
   prismeA: function (d) { return tranches(function () { return d.A; }, d.h); }, pyrA: function (d) { return tranches(function (z) { return d.A * (1 - z / d.h) * (1 - z / d.h); }, d.h); },
@@ -205,6 +228,16 @@ function controlerGeo(q, c, cle, det) {
       var bons = c.P.map(function (P) { var F = plierCube(P); return F.length === 6 && F.every(function (x, i) { return F.indexOf(x) === i; }); });
       verifierQue(bons[0] && bons.filter(Boolean).length === 1, cle + ' : développements', det + JSON.stringify(c.P)); choix(function (i, t) { return /Assemblage a$/.test(t); }); return true;
     case 'opposee': var N = plierCube(c.P), a = N[c.i], o = N.indexOf(a.replace(/[+-]/, function (z) { return z === '+' ? '-' : '+'; })); choix(function (i, t) { return t === c.noms[o]; }); return true;
+    case 'thales': // égalité essayée sur un triangle précis
+      var tp = AUTRES.thalesPts({ am: 3, ab: 7, ac: 6 }), lg = { AM: 3, AB: 7, MB: 4, AN: dd(tp.A, tp.N), AC: 6, NC: dd(tp.N, tp.C), MN: dd(tp.M, tp.N), BC: dd(tp.B, tp.C) };
+      choix(function (i, t) { var n = q.choix[i].h.match(/\b[ABCMN]{2}\b/g).filter(function (x) { return lg[x]; }); return n.length === 4 && Math.abs(lg[n[0]] / lg[n[1]] - lg[n[2]] / lg[n[3]]) < 1e-9; }); return true;
+    case 'semblables': var sa = c.a.slice().sort(function (x, y) { return x - y; }), sb = c.b.slice().sort(function (x, y) { return x - y; }), sem = Math.abs(sa[0] * sb[1] - sa[1] * sb[0]) < 1e-9 && Math.abs(sa[0] * sb[2] - sa[2] * sb[0]) < 1e-9;
+      choix(function (i, t) { return (t.indexOf('Oui') === 0) === sem && /correspondants/.test(t); }); (verdicts[cle + q.palier] = verdicts[cle + q.palier] || {})[sem] = true; return true;
+    case 'semAngles': var tri = function (z) { return z.concat(180 - z[0] - z[1]).sort().join(); }; choix(function (i, t) { return (t.indexOf('Oui') === 0) === (tri(c.a) === tri(c.b)) && /mêmes angles/.test(t); }); return true;
+    case 'paire': // position de chaque angle, retrouvée à partir de sa bissectrice (sécante à 60°)
+      var pb = [c.a, c.b].map(function (z) { var m = [30, 120, 210, 300][z[1]]; return { s: z[0], m: m, interne: z[0] === 0 ? m > 180 : m < 180, cote: Math.sin((m - 60) * Math.PI / 180) > 0 }; }), n1 = pb[0], n2 = pb[1];
+      var nom = n1.s === n2.s ? (Math.abs(n1.m - n2.m) === 180 ? 'opposés par le sommet' : 'adjacents supplémentaires') : n1.cote === n2.cote ? 'correspondants' : n1.interne && n2.interne ? 'alternes-internes' : !n1.interne && !n2.interne ? 'alternes-externes' : '?';
+      choix(function (i, t) { return t === 'Des angles ' + nom + '.'; }); return true;
     case 'listeVrai': // choix décrits par des données : une seule vérifie la propriété
       choix(function (i, t) { return c.vrais.indexOf(t) >= 0; }); return true;
   }
