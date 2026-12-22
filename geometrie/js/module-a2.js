@@ -33,11 +33,11 @@
       var liste = cotesPossibles(ctx, annee).filter(function (n) { return n >= 5; });
       var n = alea.choix(liste);
       var f = Fo.polygoneRegulier(n, alea, { tourner: p >= 2 });
-      var def = { points: f.points, polygones: [f.noms], segments: f.codage.segments, etiquettes: [], titre: 'Polygone régulier' };
+      var def = { points: f.points, polygones: [f.noms], segments: f.codage.segments, arcs: f.codage.arcs, etiquettes: [], titre: 'Polygone régulier' };
       var noms = liste.filter(function (k) { return k !== n; });
       var autres = alea.melanger(noms).slice(0, 3).map(function (k) { return { h: O.maj(Fo.POLYGONES[k]) + ' régulier', message: 'Un ' + Fo.POLYGONES[k] + ' a ' + k + ' côtés. Compte les côtés de la figure.' }; });
       return Q({
-        type: 'directe', enonce: '<p>Ce polygone est régulier : ses côtés ont tous la même longueur et ses angles la même mesure.</p>', figure: G.dessin(def),
+        type: 'directe', enonce: '<p>Ce polygone est régulier.</p>', figure: G.dessin(def),
         consigne: 'Comment s\'appelle ce polygone ?', reponse: { type: 'choix' },
         choix: O.choixMelanges(alea, { h: O.maj(Fo.POLYGONES[n]) + ' régulier' }, autres),
         indice: 'Compte les côtés, en marquant celui par lequel tu commences.',
@@ -87,8 +87,8 @@
     if (type === 'rectangleQ' || type === 'losange') pieges.push({ valeur: 4, message: 'Seul le carré en a 4. ' + AXES[type][1] });
     if (type === 'parallelogramme') pieges.push({ valeur: 2, message: 'Essaie de plier un parallélogramme selon une diagonale : les deux moitiés ne se superposent pas.' }, { valeur: 1, message: 'Un parallélogramme quelconque n\'a pas d\'axe de symétrie.' });
     if (type === 'regulier') pieges.push({ valeur: n / 2, message: 'Compte aussi les axes qui passent par les milieux des côtés : il y en a autant que de côtés.' });
-    if (type === 'cerfVolant' || type === 'ferDeLance') pieges.push({ valeur: 2, message: 'Une seule diagonale est un axe de symétrie : l\'autre ne partage pas la figure en deux moitiés superposables.' });
-    if (type === 'trapezeIsocele') pieges.push({ valeur: 2, message: 'Il n\'y a qu\'un axe : la médiatrice des côtés parallèles. Les diagonales ne sont pas des axes.' });
+    if (type === 'cerfVolant' || type === 'ferDeLance') pieges.push({ valeur: 2, message: 'Il n\'y a qu\'un axe de symétrie : la droite qui passe par les deux sommets où se rencontrent les côtés de même longueur. Plie mentalement la figure selon d\'autres droites (l\'autre diagonale, les médiatrices des côtés…) : les deux moitiés ne se superposent pas.' });
+    if (type === 'trapezeIsocele') pieges.push({ valeur: 2, message: 'Il n\'y a qu\'un axe : la médiatrice des côtés parallèles. Plie mentalement la figure selon d\'autres droites (diagonales, médiatrice des deux autres côtés) : les moitiés ne se superposent pas.' });
     if (type === 'equilateral') pieges.push({ valeur: 1, message: 'Un triangle équilatéral est isocèle de trois façons : il a trois axes.' });
     return Q({
       type: 'directe', enonce: sansFigure ? '<p>On considère ' + desc + '.</p>' : '<p>Observe ' + (type === 'regulier' ? 'ce ' + nom : 'cette figure : ' + (['equilateral', 'isocele'].indexOf(type) >= 0 ? 'un ' : 'un ') + nom) + '.</p>' + X.infosHtml(f.infos),
@@ -148,12 +148,18 @@
   /* =====================================================================
    * 10e N2 – Construire des angles sans rapporteur (60°, 90°, 30°, 45°, …)
    * ===================================================================== */
+  // Méthodes complètes, à partir de rien, avec une règle non graduée et un compas.
   var SANS_RAP = {
-    60: 'construire un triangle équilatéral', 90: 'construire une perpendiculaire (ou une médiatrice)',
-    30: 'construire un angle de 60°, puis sa bissectrice', 45: 'construire un angle droit, puis sa bissectrice',
-    120: 'construire un angle de 60°, puis prendre l\'angle qui le complète jusqu\'à 180°', 135: 'construire un angle de 45° et prendre l\'angle qui le complète jusqu\'à 180°',
-    150: 'construire un angle de 30° et prendre l\'angle qui le complète jusqu\'à 180°', 15: 'construire un angle de 30°, puis sa bissectrice'
+    60: 'construire un triangle équilatéral et prendre un de ses angles',
+    90: 'construire la médiatrice d\'un segment (ou une perpendiculaire à une droite)',
+    30: 'construire un triangle équilatéral, puis la bissectrice d\'un de ses angles',
+    45: 'construire une perpendiculaire à une droite, puis la bissectrice d\'un des angles droits obtenus',
+    120: 'construire un triangle équilatéral, prolonger un de ses côtés, puis prendre l\'angle voisin d\'un angle du triangle',
+    135: 'construire une perpendiculaire à une droite, tracer la bissectrice d\'un des angles droits, puis prendre l\'angle formé par cette bissectrice et l\'autre moitié de la droite',
+    150: 'construire un triangle équilatéral, tracer la bissectrice d\'un de ses angles, prolonger le côté coupé en deux, puis prendre l\'angle voisin',
+    15: 'construire un triangle équilatéral, tracer la bissectrice d\'un de ses angles, puis la bissectrice d\'une des moitiés'
   };
+  var CALCUL_SANS_RAP = { 60: 'Les angles d\'un triangle équilatéral mesurent 60°.', 90: 'Une médiatrice (ou une perpendiculaire) forme un angle droit : 90°.', 30: '60° : 2 = 30°', 45: '90° : 2 = 45°', 120: '180° – 60° = 120°', 135: '90° + 45° = 135° (ou 180° – 45°)', 150: '180° – 30° = 150°', 15: '60° : 2 : 2 = 15°' };
   function genSansRapporteur(alea, p, ctx) {
     if (p >= 4 && alea.suivant() < 0.5) return genBissectricesSuccessives(alea, p, ctx);
     var liste = p <= 2 ? [60, 90, 30, 45] : [30, 45, 120, 135, 150, 15];
@@ -161,11 +167,11 @@
     var autres = Object.keys(SANS_RAP).map(Number).filter(function (k) { return k !== a && SANS_RAP[k] !== SANS_RAP[a]; });
     autres = alea.melanger(autres).slice(0, 3).map(function (k) { return { h: O.maj(SANS_RAP[k]) + '.', message: 'Cette méthode donne un angle de ' + deg(k) + '.' }; });
     return Q({
-      type: 'directe', enonce: '<p>On veut construire un angle de ' + deg(a) + ' avec une règle non graduée et un compas, sans rapporteur.</p>',
+      type: 'directe', enonce: '<p>On veut construire un angle de ' + deg(a) + ' avec une règle non graduée et un compas, sans rapporteur.</p><p class="petit">Il existe souvent plusieurs méthodes ; une seule des propositions ci-dessous donne un angle de ' + deg(a) + '.</p>',
       consigne: 'Quelle méthode convient ?', reponse: { type: 'choix' },
       choix: O.choixMelanges(alea, { h: O.maj(SANS_RAP[a]) + '.' }, autres),
       indice: 'Au compas, on sait construire 60° (triangle équilatéral) et 90° (perpendiculaire). La bissectrice partage un angle en deux ; deux angles qui se complètent sur une droite font 180°.',
-      etapes: [etape(1, a === 60 ? 'Les angles d\'un triangle équilatéral mesurent 60°.' : a === 90 ? 'Une perpendiculaire forme un angle droit.' : a < 60 ? 'La bissectrice partage l\'angle en deux angles égaux :' : 'Deux angles qui se complètent sur une droite font 180° :', a === 30 ? hm('60° : 2 = 30°') : a === 45 ? hm('90° : 2 = 45°') : a === 15 ? hm('30° : 2 = 15°') : a > 90 ? hm('180° – ' + deg(180 - a) + ' = ' + deg(a)) : '')],
+      etapes: [etape(1, a === 60 || a === 90 ? CALCUL_SANS_RAP[a] : 'Avec cette méthode :', a === 60 || a === 90 ? '' : hm(CALCUL_SANS_RAP[a])), etape(2, 'D\'autres méthodes peuvent aussi convenir : l\'important est de partir d\'angles que l\'on sait construire au compas (60° et 90°), puis de les partager en deux ou de les compléter.')],
       rubrique: R.bissectrice, controle: { type: 'sansRapporteur', a: a }
     });
   }
@@ -181,6 +187,29 @@
       indice: 'Chaque bissectrice partage l\'angle en deux angles égaux.',
       etapes: [etape(1, 'Angle de départ : ' + deg(depart) + ' (' + txt + ').'), etape(2, 'Chaque bissectrice divise la mesure par 2.', hm(deg(depart) + (fois >= 1 ? ' : 2' : '') + (fois >= 2 ? ' : 2' : '') + (fois >= 3 ? ' : 2' : '') + ' = ' + deg(v)))],
       rubrique: R.bissectrice, controle: { type: 'bissectrices', depart: depart, fois: fois, valeur: v }
+    });
+  }
+  /** Angle de 45° : perpendiculaire, puis bissectrice de l'angle droit (N2, D3+). */
+  function genOrdre45(alea, p, ctx) {
+    var t = [
+      'Tracer une droite d et placer un point O sur d.',
+      'Tracer un arc de cercle de centre O qui coupe d en A et en B.',
+      'Tracer deux arcs de même rayon (plus grand que OA), de centres A et B ; ils se coupent en C.',
+      'Tracer la demi-droite OC : elle est perpendiculaire à d.',
+      'Tracer un arc de cercle de centre O, de rayon OA, qui coupe la demi-droite OC en D.',
+      'Tracer deux arcs de même rayon, de centres A et D ; ils se coupent en E.',
+      'Tracer la demi-droite OE : l\'angle AOE mesure 45°.'
+    ];
+    var aff = X.melangerEtapes(alea, 7), ordre = [0, 1, 2, 3, 4, 5, 6].map(function (k) { return aff.indexOf(k); });
+    var pourquoi = ['on commence par la droite et le point O.', 'les points A et B s\'obtiennent avec un arc de centre O sur la droite.', 'les arcs de centres A et B se tracent quand A et B sont placés.', 'la perpendiculaire OC se trace quand C est placé.', 'le point D est sur la demi-droite OC : elle doit déjà être tracée.', 'les arcs de centres A et D se tracent quand D est placé.', 'la bissectrice OE se trace en dernier, quand E est placé.'];
+    var msgs = {}; pourquoi.forEach(function (m, k) { msgs[aff.indexOf(k)] = m; });
+    return Q({
+      type: 'ordre', enonce: '<p>On veut construire un angle de 45° avec une règle non graduée et un compas : d\'abord un angle droit, puis sa bissectrice.</p>',
+      consigne: 'Remets les étapes dans l\'ordre.', reponse: { type: 'ordre', ordre: ordre, messages: msgs },
+      etapesOrdre: aff.map(function (k) { return O.echapper(t[k]); }),
+      indice: 'Il faut d\'abord l\'angle droit (la perpendiculaire OC), puis sa bissectrice.',
+      etapes: [etape(1, 'Étapes 1 à 4 : la perpendiculaire à d en O, donc un angle droit AOC.'), etape(2, 'Étapes 5 à 7 : la bissectrice de l\'angle droit, qui le partage en deux angles de 45°.')],
+      rubrique: R.bissectrice, controle: { type: 'ordre', modele: '45' }
     });
   }
   function genOrdre60(alea, p, ctx) {
@@ -210,7 +239,7 @@
     var pts = { O: [0, 0], A: [2, 0], T: [2, 2 * Math.tan(x * Math.PI / 180) > 3.5 ? 3.5 : 2 * Math.tan((90 - x) * Math.PI / 180) > 3.5 ? 3.5 : 2 * Math.tan((90 - x) * Math.PI / 180)], _t2: [2, -1.5] };
     pts.T = [2, 2 * Math.tan(x * Math.PI / 180)];
     if (pts.T[1] > 4) pts.T[1] = 4;
-    var def = { points: pts, cercles: [{ centre: 'O', rayon: 2 }], droites: [['_t2', 'T', { nom: 't' }]], segments: [['O', 'A'], ['O', 'T']], visibles: ['O', 'A', 'T'], etiquettes: ['O', 'A', 'T'], arcs: [['A', 'O', 'T', { texte: deg(x) }], ['O', 'T', 'A', { texte: '?' }]], titre: 'Cercle de centre O et tangente t en A' };
+    var def = { points: pts, cercles: [{ centre: 'O', rayon: 2 }], droites: [['_t2', 'T', { nom: 't', nomDebut: true }]], segments: [['O', 'A'], ['O', 'T']], visibles: ['O', 'A', 'T'], etiquettes: ['O', 'A', 'T'], arcs: [['A', 'O', 'T', { texte: deg(x) }], ['O', 'T', 'A', { texte: '?' }]], titre: 'Cercle de centre O et tangente t en A' };
     var v = 90 - x;
     return Q({
       type: p >= 4 ? 'probleme' : 'directe', enonce: '<p>La droite t est tangente en A au cercle de centre O. Le point T est sur t. L\'angle AOT mesure ' + deg(x) + '.</p><p class="petit">La figure n\'est pas en vraie grandeur.</p>', figure: G.dessin(def),
@@ -244,7 +273,8 @@
     { id: 'A10-sans-rapporteur', module: 'A', annee: 10, theme: 'Constructions', niveaux: [2], titre: 'Construire des angles sans rapporteur (60°, 90°, 30°, 45°…)',
       modeles: [
         { nom: 'Quelle méthode ?', type: 'directe', gen: genSansRapporteur },
-        { nom: 'Ordre des étapes (angle de 60°)', type: 'ordre', pMax: 4, gen: genOrdre60 }] },
+        { nom: 'Ordre des étapes (angle de 60°)', type: 'ordre', pMax: 4, gen: genOrdre60 },
+        { nom: 'Ordre des étapes (angle de 45°)', type: 'ordre', pMin: 4, gen: genOrdre45 }] },
 
     // Calculs d'angles de 11e (paires d'angles, polygones, angle inscrit, cercle de Thalès) :
     // dans l'appli « Surfaces, solides et mesures » (mesures/, module F).

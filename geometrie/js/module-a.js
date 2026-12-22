@@ -38,7 +38,7 @@
 
   /* =====================================================================
    * 9e – Objets géométriques : droite, demi-droite, segment ; parallèles,
-   * perpendiculaires (N2 : sécantes)
+   * perpendiculaires (sécantes : N2, et N1 dès le palier 3)
    * ===================================================================== */
   var OBJETS = {
     segment: { nom: 'le segment', def: 'une portion de droite limitée par deux points, ses extrémités', r: R.segment },
@@ -75,9 +75,10 @@
     });
   }
 
-  /** Position relative de deux droites : parallèles, perpendiculaires (N2 : sécantes non perpendiculaires). */
+  /** Position relative de deux droites : parallèles, perpendiculaires, sécantes non perpendiculaires (N2, ou N1 dès le palier 3). */
   function genPosition(alea, p, ctx) {
-    var cas = alea.choix(n2(ctx) ? ['par', 'perp', 'sec'] : ['par', 'perp', 'perp', 'par']);
+    var avecSec = n2(ctx) || p >= 3; // « sécantes » : niveau 2, et dès la difficulté 3 au niveau 1
+    var cas = alea.choix(avecSec ? ['par', 'perp', 'sec'] : ['par', 'perp', 'perp', 'par']);
     var base = p >= 2 ? alea.entier(10, 80) * alea.signe() : 0;
     var d1 = [G.rot([-3, 0], base), G.rot([3, 0], base)], d2, ecart = alea.entier(12, 20) / 10;
     if (cas === 'par') d2 = [G.rot([-3, ecart], base), G.rot([3, ecart], base)];
@@ -94,7 +95,7 @@
       { h: noms.par, juste: cas === 'par', message: cas === 'par' ? '' : 'Prolonge-les : les droites d et e se coupent. Des droites parallèles ne se coupent jamais.' },
       { h: noms.perp, juste: cas === 'perp', message: cas === 'perp' ? '' : (cas === 'par' ? 'Des droites perpendiculaires se coupent en formant un angle droit. Ici, elles ne se coupent pas.' : 'Elles se coupent, mais aucun angle droit n\'est codé : un angle droit se signale par un petit carré.') }
     ];
-    if (n2(ctx)) choix.push({ h: noms.sec, juste: cas === 'sec', message: cas === 'sec' ? '' : (cas === 'par' ? 'Des droites sécantes ont un point commun. Ici, elles n\'en ont pas.' : 'Elles sont bien sécantes, mais le petit carré indique un angle droit : le mot le plus précis est « perpendiculaires ».') });
+    if (avecSec) choix.push({ h: noms.sec, juste: cas === 'sec', message: cas === 'sec' ? '' : (cas === 'par' ? 'Des droites sécantes ont un point commun. Ici, elles n\'en ont pas.' : 'Elles sont bien sécantes, mais le petit carré indique un angle droit : le mot le plus précis est « perpendiculaires ».') });
     else choix.push({ h: 'Les droites d et e ne sont ni parallèles ni perpendiculaires.', juste: false, message: cas === 'par' ? 'Ces droites ne se coupent pas, même prolongées : elles sont parallèles.' : 'Le petit carré indique un angle droit : elles sont perpendiculaires.' });
     return Q({
       type: 'directe', enonce: '<p>Observe les droites d et e.</p>', figure: G.dessin(def),
@@ -303,10 +304,19 @@
     return 'Un ' + nc + ' a ' + Fo.CARACTERISTIQUE[choisi] + '. Ce n\'est pas ce que montrent les informations' + (vrai.indexOf('quelconque') === 0 ? '.' : ' : ici, la figure a ' + Fo.CARACTERISTIQUE[vrai] + '.');
   }
 
+  /** Quand la figure est codée par ses angles : ce que l'on en déduit sur les côtés. */
+  var PAR_ANGLES = {
+    equilateral: 'Trois angles de même mesure : les trois côtés ont la même longueur.',
+    isocele: 'Deux angles de même mesure : les côtés opposés à ces angles ont la même longueur.',
+    rectangleIsocele: 'Un angle droit et deux angles de même mesure : les deux côtés de l\'angle droit ont la même longueur.',
+    trapezeIsocele: 'Une paire de côtés parallèles et les angles de même mesure deux à deux le long de ces côtés : les deux autres côtés ont la même longueur.'
+  };
   function genNommerFigure(liste, estTriangle) {
     return function (alea, p, ctx) {
       var type = alea.choix(liste);
-      var f = estTriangle ? Fo.triangle(type, alea, { tourner: p >= 2 }) : Fo.quadrilatere(type, alea, { tourner: p >= 2 });
+      // dès le palier 2, une fois sur deux : angles isométriques codés à la place des côtés isométriques
+      var opt = { tourner: p >= 2, angles: p >= 2 && !!Fo.ANGLES_EGAUX[type] && alea.suivant() < 0.5 };
+      var f = estTriangle ? Fo.triangle(type, alea, opt) : Fo.quadrilatere(type, alea, opt);
       var autres = liste.filter(function (t) { return Fo.proposable(type, t); });
       // d'abord les noms qui piègent (noms plus généraux, ou proches), puis les autres
       var pieges = autres.filter(function (t) { return Fo.estAussi(type, t); });
@@ -315,12 +325,12 @@
       var nomFig = estTriangle ? 'le triangle ' + f.nom : 'le quadrilatère ' + f.nom;
       return Q({
         type: 'directe',
-        enonce: '<p>Observe ' + nomFig + '. Les segments marqués du même nombre de traits ont la même longueur ; le petit carré indique un angle droit.</p>' + infosHtml(f.infos),
+        enonce: '<p>Observe ' + nomFig + '.</p>' + infosHtml(f.infos),
         figure: dessiner(f, { titre: O.maj(nomFig) }),
         consigne: 'Quel est le nom le plus précis de cette figure ?', reponse: { type: 'choix' },
         choix: O.choixMelanges(alea, { h: O.maj(Fo.NOMS[type]) }, choisis.map(function (t) { return { h: O.maj(Fo.NOMS[t]), message: messageNom(type, t, estTriangle) }; })),
-        indice: 'Ne te fie pas à l\'aspect : lis seulement ce qui est codé ou écrit (longueurs égales, angles droits, côtés parallèles).',
-        etapes: [etape(1, 'Informations : ' + resume(f, estTriangle) + '.'),
+        indice: 'Ne te fie pas à l\'aspect : lis seulement ce qui est codé ou écrit (longueurs égales, angles égaux, angles droits, côtés parallèles).',
+        etapes: [etape(1, 'Informations : ' + resume(f, estTriangle) + '.' + (opt.angles ? ' ' + PAR_ANGLES[type] : '')),
           etape(2, 'Un ' + Fo.NOMS[type] + ' a ' + Fo.CARACTERISTIQUE[type] + '. ' + (Fo.INCLUS[type] ? 'C\'est aussi un ' + Fo.INCLUS[type].map(function (t) { return Fo.NOMS[t]; }).join(', un ') + ', mais « ' + Fo.NOMS[type] + ' » est le nom le plus précis.' : 'C\'est le nom qui convient.'))],
         rubrique: estTriangle ? R.trianglesParticuliers : R.quadrilateresParticuliers, controle: { type: 'nommer', forme: type, infos: f.infos.length, cotes: f.cotes, angles: f.angles }
       });
@@ -331,6 +341,7 @@
     var groupes = {};
     f.codage.segments.forEach(function (s) { var m = s[2].marque; if (m) (groupes[m] = groupes[m] || []).push(s[0] + s[1]); });
     Object.keys(groupes).forEach(function (k) { t.push(groupes[k].join(' = ')); });
+    (f.anglesEgaux || []).forEach(function (g) { t.push('angles en ' + g.join(', en ').replace(/, en ([A-Z])$/, ' et en $1') + ' de même mesure'); });
     if (f.codage.anglesDroits.length) t.push(f.codage.anglesDroits.length === 1 ? 'un angle droit en ' + f.codage.anglesDroits[0][1] : f.codage.anglesDroits.length + ' angles droits');
     f.infos.forEach(function (i) { t.push(i.replace(/\.$/, '').replace(/^L/, 'l')); });
     return t.length ? t.join(' ; ') : 'aucun côté de même longueur, aucun angle droit' + (estTriangle ? '' : ', aucun côté parallèle');
@@ -394,7 +405,7 @@
     { p: 2, a: 'Un triangle équilatéral est aussi un triangle isocèle.', vrai: true, raison: 'un triangle isocèle a au moins deux côtés de même longueur ; l\'équilatéral en a trois.', autre: 'un triangle équilatéral a un angle droit.', pourquoiAutre: 'ses trois angles mesurent 60°.', contre: 'un triangle isocèle a exactement deux côtés de même longueur.', pourquoiContre: 'l\'aide-mémoire dit « au moins deux côtés » : l\'équilatéral convient.', fausseRaison: 'un triangle équilatéral n\'a aucun axe de symétrie.', pourquoiFausse: 'il en a trois.', r: R.trianglesParticuliers },
     { p: 2, a: 'Un triangle rectangle peut être isocèle.', vrai: true, raison: 'par exemple, un triangle avec un angle droit et deux côtés de l\'angle droit de 3 cm.', autre: 'tous les triangles rectangles sont isocèles.', pourquoiAutre: 'un triangle rectangle avec des côtés de 3 cm et 4 cm autour de l\'angle droit n\'est pas isocèle.', contre: 'un triangle ne peut pas avoir deux noms.', pourquoiContre: 'le triangle rectangle isocèle existe : il a un angle droit et deux côtés de même longueur.', fausseRaison: 'un angle droit empêche d\'avoir deux côtés de même longueur.', pourquoiFausse: 'contre-exemple : la moitié d\'un carré, coupé par sa diagonale.', r: R.trianglesParticuliers },
     { p: 3, a: 'Un triangle rectangle peut être équilatéral.', vrai: false, raison: 'les trois angles d\'un triangle équilatéral mesurent 60° : aucun ne peut être droit.', autre: 'un triangle rectangle n\'a pas de côtés.', pourquoiAutre: 'tout triangle a trois côtés.', contre: 'il suffit que ses trois côtés soient de même longueur.', pourquoiContre: 'si les trois côtés sont égaux, les trois angles mesurent 60°, jamais 90°.', fausseRaison: 'tous les triangles équilatéraux ont un angle droit.', pourquoiFausse: 'leurs angles mesurent 60°.', r: R.trianglesParticuliers },
-    { p: 3, a: 'Un triangle isocèle est toujours équilatéral.', vrai: false, raison: 'par exemple, un triangle de côtés 5 cm, 5 cm et 3 cm est isocèle sans être équilatéral.', autre: 'un triangle isocèle n\'a aucun côté de même longueur.', pourquoiAutre: 'il en a au moins deux.', contre: 'il a deux côtés de même longueur, donc trois.', pourquoiContre: 'deux côtés égaux n\'obligent pas le troisième à l\'être : 5 cm, 5 cm, 3 cm.', fausseRaison: 'un triangle isocèle a toujours un angle droit.', pourquoiFausse: 'un triangle isocèle peut n\'avoir aucun angle droit.', r: R.classementTriangles },
+    { p: 3, a: 'Un triangle isocèle est toujours équilatéral.', vrai: false, raison: 'par exemple, un triangle de côtés 5 cm, 5 cm et 3 cm est isocèle sans être équilatéral.', autre: 'un triangle isocèle n\'a aucun côté de même longueur.', pourquoiAutre: 'il en a au moins deux.', contre: 'il a deux côtés de même longueur, donc trois.', pourquoiContre: 'deux côtés égaux n\'obligent pas le troisième à l\'être : 5 cm, 5 cm, 3 cm.', fausseRaison: 'par exemple, un triangle de côtés 5 cm, 5 cm et 5 cm est isocèle et équilatéral.', pourquoiFausse: 'un exemple ne suffit pas pour dire « toujours » : le triangle de côtés 5 cm, 5 cm et 3 cm est isocèle sans être équilatéral. Attention à ne pas inverser : c\'est un triangle équilatéral qui est toujours isocèle.', r: R.classementTriangles },
     { p: 3, a: 'Un triangle peut avoir deux angles droits.', vrai: false, raison: 'deux angles droits font déjà 180° : il ne resterait rien pour le troisième angle.', autre: 'un triangle n\'a que deux angles.', pourquoiAutre: 'un triangle a trois angles.', contre: 'un rectangle a bien quatre angles droits.', pourquoiContre: 'le rectangle est un quadrilatère (somme 360°) ; dans un triangle, la somme est 180°.', fausseRaison: 'un triangle a toujours un angle droit.', pourquoiFausse: 'beaucoup de triangles n\'ont pas d\'angle droit.', r: R.sommeTriangle },
     { p: 4, a: 'Un triangle peut avoir deux angles obtus.', vrai: false, raison: 'deux angles obtus font plus de 180° : c\'est trop pour un triangle.', autre: 'un triangle a toujours un angle obtus.', pourquoiAutre: 'un triangle équilatéral n\'en a aucun.', contre: 'par exemple, des angles de 100° et 95°.', pourquoiContre: '100° + 95° = 195°, plus que les 180° d\'un triangle.', fausseRaison: 'un angle obtus mesure moins de 90°.', pourquoiFausse: 'un angle obtus mesure entre 90° et 180°.', r: R.sommeTriangle },
     { p: 4, a: 'Un triangle isocèle a toujours au moins un axe de symétrie.', vrai: true, raison: 'la médiatrice de sa base est un axe de symétrie.', autre: 'il a toujours trois axes de symétrie.', pourquoiAutre: 'seul l\'équilatéral en a trois.', contre: 'un triangle isocèle n\'a pas d\'axe de symétrie.', pourquoiContre: 'plie-le selon la médiatrice de sa base : les deux moitiés se superposent.', fausseRaison: 'seuls les triangles rectangles ont un axe de symétrie.', pourquoiFausse: 'un triangle rectangle non isocèle n\'en a aucun.', r: R.trianglesParticuliers }
@@ -411,7 +422,8 @@
   /* Cocher toutes les propriétés justes (D3+). */
   function genProprietes(avec10) {
     return function (alea, p, ctx) {
-      var types = avec10 ? ['carre', 'rectangleQ', 'losange', 'parallelogramme', 'trapezeIsocele', 'cerfVolant'] : ['carre', 'rectangleQ', 'losange', 'parallelogramme'];
+      // pas le carré : il a toutes les propriétés de la liste, il n'y aurait rien à trier
+      var types = avec10 ? ['rectangleQ', 'losange', 'parallelogramme', 'trapezeIsocele', 'cerfVolant'] : ['rectangleQ', 'losange', 'parallelogramme'];
       var type = alea.choix(types);
       var props = alea.melanger(Fo.PROPRIETES.filter(function (x) { return avec10 || x.t.indexOf('diagonale qui est aussi') < 0; }));
       var vraies = props.filter(function (x) { return x.oui.indexOf(type) >= 0; }), fausses = props.filter(function (x) { return x.oui.indexOf(type) < 0; });

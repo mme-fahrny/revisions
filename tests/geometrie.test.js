@@ -38,7 +38,7 @@ var PROP = { // propriété -> quadrilatères qui l'ont toujours
   'deux paires de côtés parallèles': 'carre rectangleQ losange parallelogramme', 'des côtés opposés de même longueur': 'carre rectangleQ losange parallelogramme',
   'des diagonales de même longueur': 'carre rectangleQ trapezeIsocele', 'des diagonales perpendiculaires': 'carre losange cerfVolant',
   'des diagonales qui se coupent en leur milieu': 'carre rectangleQ losange parallelogramme', 'des angles opposés de même mesure': 'carre rectangleQ losange parallelogramme',
-  'un centre de symétrie': 'carre rectangleQ losange parallelogramme', 'quatre axes de symétrie': 'carre', 'exactement deux axes de symétrie': 'rectangleQ losange',
+  'un centre de symétrie': 'carre rectangleQ losange parallelogramme', 'quatre axes de symétrie': 'carre', 'au moins deux axes de symétrie': 'carre rectangleQ losange',
   'une diagonale qui est aussi un axe de symétrie': 'carre losange cerfVolant ferDeLance' };
 var AXES = { carre: 4, rectangleQ: 2, losange: 2, parallelogramme: 0, trapezeIsocele: 1, cerfVolant: 1, ferDeLance: 1, equilateral: 3, isocele: 1, quelconque: 0, trapezeRectangle: 0 };
 
@@ -84,8 +84,12 @@ var DESCRIPTIONS = {
   'non convexe': 'ferDeLance'
 };
 var CENTRES = { 'circonscrit': 'médiatrices', 'inscrit': 'bissectrices', 'orthocentre': 'hauteurs', 'gravité': 'médianes' };
-var METHODES = { 'triangle équilatéral': 60, 'perpendiculaire': 90, 'angle de 60°, puis sa bissectrice': 30, 'angle droit, puis sa bissectrice': 45,
-  'angle de 60°, puis prendre': 120, 'angle de 45° et prendre': 135, 'angle de 30° et prendre': 150, 'angle de 30°, puis sa bissectrice': 15 };
+/** Angle obtenu par une méthode décrite en mots : départ 60° ou 90°, chaque bissectrice divise par 2, l'angle voisin complète à 180°. */
+function angleMethode(t) {
+  var v = /triangle équilatéral/.test(t) ? 60 : /perpendiculaire|médiatrice/.test(t) ? 90 : NaN;
+  v = v / Math.pow(2, (t.match(/la bissectrice d/g) || []).length);
+  return /angle voisin|autre moitié de la droite/.test(t) ? 180 - v : v;
+}
 
 var verdicts = {}, positions = {};
 function verdict(q, vrai) {
@@ -144,6 +148,7 @@ function controler(q) {
     case 'ordre':
       var att = q.reponse.ordre.map(function (i) { return brut(q.etapesOrdre[i]); });
       var motifs = c.modele === 'triangle' ? [/^Tracer le segment/, /^Tracer un arc/, /^Tracer un arc/, /^Nommer/, /^Tracer les segments/]
+        : c.modele === '45' ? [/^Tracer une droite d/, /centre O qui coupe d/, /centres A et B/, /demi-droite OC/, /coupe la demi-droite OC en D/, /centres A et D/, /demi-droite OE/]
         : c.modele === 'report' ? [/centre O ;/, /centre Oʹ/, /écartement AB/, /centre Aʹ/, /demi-droite OʹBʹ/] : [/^Tracer une demi-droite/, /centre O /, /centre A ;/, /demi-droite OB/];
       verifierQue(att.length === motifs.length && att.every(function (t, i) { return motifs[i].test(t); }), cle + ' : ordre attendu', att.join(' / '));
       if (c.modele === 'triangle') {
@@ -165,8 +170,7 @@ function controler(q) {
     case 'axes': rep(c.forme === 'regulier' ? c.n : AXES[c.forme]); return;
     case 'contreExemple': verifierQue(true, cle, ''); return;
     case 'sansRapporteur':
-      var methode = Object.keys(METHODES).filter(function (k2) { return bonne(q).indexOf(k2) >= 0; });
-      verifierQue(methode.length >= 1 && METHODES[methode[methode.length - 1]] === c.a, cle + ' : méthode', bonne(q) + ' / ' + c.a);
+      q.choix.forEach(function (x) { verifierQue((angleMethode(brut(x.h)) === c.a) === !!x.juste, cle + ' : méthode', brut(x.h) + ' / ' + c.a); });
       return;
     case 'bissectrices': rep(c.depart / Math.pow(2, c.fois)); return;
     case 'tangente': rep(90 - d[0]); return;
@@ -225,7 +229,7 @@ function commun(q, contexte) {
   verifierQue(['somme', 'carreEquilateral', 'polyAngles', 'sommePolygone', 'nomPaire', 'calculPaire', 'compSupp', 'siAlors', 'inscrit', 'thales'].indexOf(q.controle.type) < 0, cle + ' : calcul d\'angles en double avec mesures/', q.controle.type);
   if (q.niveauTest === 1) {
     verifierQue(!/alternes|ennéagone|hendécagone|cercle de Thalès|orthocentre|centre de gravité|médiane|lieu géométrique/i.test(tout), cle + ' : notion de niveau 2 au niveau 1', tout.slice(0, 200));
-    if (q.objectif.indexOf('A9') === 0) verifierQue(!/rentrant|angle plein|sécantes|arc de cercle/i.test(tout) || q.objectif === 'A9-construction', cle + ' : notion de niveau 2 (9e) au niveau 1', tout.slice(0, 200));
+    if (q.objectif.indexOf('A9') === 0) verifierQue(!/rentrant|angle plein|arc de cercle/i.test(tout) || q.objectif === 'A9-construction', cle + ' : notion de niveau 2 (9e) au niveau 1', tout.slice(0, 200));
     if (q.objectif.indexOf('A9') !== 0) verifierQue(!/heptagone/.test(tout), cle + ' : heptagone au niveau 1', '');
   }
   verifierQue(!O.ressembleReference(q), cle + ' : exemple de référence', brut(q.enonce));

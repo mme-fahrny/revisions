@@ -108,8 +108,34 @@
     return t;
   }
 
+  /**
+   * Direction du nom d'un point : loin de tous les traits qui passent par ce point
+   * (segments, côtés, droites, demi-droites), et plutôt vers l'extérieur de la figure.
+   */
+  function placerNom(p, dehors, traits) {
+    var dirs = [];
+    traits.forEach(function (t) {
+      var a = t[0], b = t[1], ab = [b[0] - a[0], b[1] - a[1]], L2 = ab[0] * ab[0] + ab[1] * ab[1];
+      if (L2 < 1e-6) return;
+      var u = Math.max(0, Math.min(1, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / L2));
+      var pr = [a[0] + u * ab[0], a[1] + u * ab[1]];
+      if (Math.hypot(pr[0] - p[0], pr[1] - p[1]) > 1.5) return;
+      [a, b].forEach(function (bout) { if (Math.hypot(bout[0] - p[0], bout[1] - p[1]) > 2) dirs.push(Math.atan2(bout[1] - p[1], bout[0] - p[0])); });
+    });
+    if (!dirs.length) return dehors;
+    var meilleur = null, score = -1e9;
+    for (var g = 0; g < 360; g += 5) {
+      var c = rad(g), ecart = Math.PI;
+      dirs.forEach(function (x) { var e = Math.abs(((c - x) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); if (e < ecart) ecart = e; });
+      var v = [Math.cos(c), Math.sin(c)], sc = Math.min(ecart, rad(60)) * 100 + 20 * (v[0] * dehors[0] + v[1] * dehors[1]);
+      if (sc > score) { score = sc; meilleur = v; }
+    }
+    return meilleur;
+  }
+
   function dessin(def) {
-    var C = cadre(def), P = {}, s = [];
+    var C = cadre(def), P = {}, s = [], traits = []; // traits : [a, b] en coordonnées écran, pour placer les noms
+    function trait(a, b) { traits.push([a, b]); }
     Object.keys(def.points).forEach(function (k) { P[k] = C.p(def.points[k]); });
     s.push('<svg xmlns="http://www.w3.org/2000/svg" class="figure-geo" viewBox="0 0 ' + C.w + ' ' + C.h + '" role="img" aria-label="' + echapper(def.titre || 'Figure') + '">');
     (def.cercles || []).forEach(function (c) {
@@ -124,22 +150,30 @@
     (def.polygones || []).forEach(function (pg) {
       var liste = pg.sommets || pg;
       s.push('<polygon class="fig-poly' + (pg.classe ? ' ' + pg.classe : '') + '" points="' + liste.map(function (k) { return pt(P[k]); }).join(' ') + '"/>');
+      liste.forEach(function (k, i) { trait(P[k], P[liste[(i + 1) % liste.length]]); });
     });
     (def.droites || []).forEach(function (d) {
       var e = prolonger(P[d[0]], P[d[1]], C.w, C.h), o = d[2] || {};
       s.push('<line class="fig-droite' + (o.classe ? ' ' + o.classe : '') + (o.pointille ? ' fig-pointille' : '') + '" x1="' + n(e[0][0]) + '" y1="' + n(e[0][1]) + '" x2="' + n(e[1][0]) + '" y2="' + n(e[1][1]) + '"/>');
       if (o.nom) {
-        var q = [e[1][0] + (e[0][0] - e[1][0]) * 0.06, e[1][1] + (e[0][1] - e[1][1]) * 0.06];
-        s.push('<text class="fig-nom-droite" x="' + n(q[0] + 6) + '" y="' + n(q[1] - 6) + '">' + echapper(o.nom) + '</text>');
+        // nom de la droite près d'un bout (o.nomDebut : l'autre bout), décalé perpendiculairement au trait
+        var bout = o.nomDebut ? 0 : 1, autre = 1 - bout;
+        var q = [e[bout][0] + (e[autre][0] - e[bout][0]) * 0.07, e[bout][1] + (e[autre][1] - e[bout][1]) * 0.07];
+        var dd = [e[1][0] - e[0][0], e[1][1] - e[0][1]], ld = Math.hypot(dd[0], dd[1]), perp = [dd[1] / ld, -dd[0] / ld];
+        if (perp[1] > 0 || (perp[1] === 0 && perp[0] < 0)) perp = [-perp[0], -perp[1]]; // plutôt au-dessus du trait
+        s.push('<text class="fig-nom-droite" text-anchor="middle" x="' + n(q[0] + perp[0] * 12) + '" y="' + n(q[1] + perp[1] * 12 + 5) + '">' + echapper(o.nom) + '</text>');
       }
+      trait(e[0], e[1]);
     });
     (def.demiDroites || []).forEach(function (d) {
       var e = prolonger(P[d[0]], P[d[1]], C.w, C.h), o = d[2] || {}, fin = e[3] > 0 ? e[1] : e[0];
       s.push('<line class="fig-droite' + (o.classe ? ' ' + o.classe : '') + '" x1="' + pt(P[d[0]]).replace(',', '" y1="') + '" x2="' + n(fin[0]) + '" y2="' + n(fin[1]) + '"/>');
+      trait(P[d[0]], fin);
     });
     (def.segments || []).forEach(function (sg) {
       var o = sg[2] || {}, a = P[sg[0]], b = P[sg[1]];
       s.push('<line class="fig-segment' + (o.classe ? ' ' + o.classe : '') + (o.pointille ? ' fig-pointille' : '') + '" x1="' + n(a[0]) + '" y1="' + n(a[1]) + '" x2="' + n(b[0]) + '" y2="' + n(b[1]) + '"/>');
+      trait(a, b);
       if (o.marque) s.push(marqueSegment(a, b, o.marque));
       if (o.texte) {
         var m = milieu(a, b), d2 = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d2[0], d2[1]), v = [d2[1] / L, -d2[0] / L];
@@ -188,7 +222,7 @@
       var p = P[k], d = [p[0] - centre[0], p[1] - centre[1]], L = Math.hypot(d[0], d[1]);
       var dec = (def.decalages || {})[k];
       if (dec) d = [Math.cos(rad(dec)), -Math.sin(rad(dec))];
-      else d = L < 1e-6 ? [0, -1] : [d[0] / L, d[1] / L];
+      else d = placerNom(p, L < 1e-6 ? [0, -1] : [d[0] / L, d[1] / L], traits);
       s.push('<text class="fig-nom" text-anchor="middle" x="' + n(p[0] + d[0] * 13) + '" y="' + n(p[1] + d[1] * 13 + 5) + '">' + echapper(k) + '</text>');
     });
     (def.textes || []).forEach(function (t) {

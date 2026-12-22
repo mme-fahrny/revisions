@@ -6,7 +6,8 @@
  *   triangle(type, alea, options)      type : equilateral, isocele, rectangle, rectangleIsocele, quelconque, obtus
  *   quadrilatere(type, alea, options)  type : carre, rectangle, losange, parallelogramme, trapeze, trapezeIsocele,
  *                                             trapezeRectangle, cerfVolant, ferDeLance, quelconque
- *   options : { tourner (rotation au hasard), noms (lettres) }
+ *   options : { tourner (rotation au hasard), noms (lettres), angles (codage par angles isométriques
+ *             plutôt que par côtés isométriques, quand la figure s'y prête : voir ANGLES_EGAUX) }
  *   -> { type, noms, pts: [[x,y]…], points: { A: [x,y]… }, codage (pour GeoFigures.dessin), infos: [textes],
  *        cotes (longueurs, en unités du dessin), angles (degrés en chaque sommet) }
  * Le codage suit l'aide-mémoire : petits traits pour les segments de même longueur,
@@ -71,7 +72,7 @@
     { t: 'des angles opposés de même mesure', oui: ['carre', 'rectangleQ', 'losange', 'parallelogramme'] },
     { t: 'un centre de symétrie', oui: ['carre', 'rectangleQ', 'losange', 'parallelogramme'] },
     { t: 'quatre axes de symétrie', oui: ['carre'] },
-    { t: 'exactement deux axes de symétrie', oui: ['rectangleQ', 'losange'] },
+    { t: 'au moins deux axes de symétrie', oui: ['carre', 'rectangleQ', 'losange'] }, // « exactement deux » serait faux : le carré est aussi un rectangle et un losange
     { t: 'une diagonale qui est aussi un axe de symétrie', oui: ['carre', 'losange', 'cerfVolant', 'ferDeLance'] }
   ];
 
@@ -82,7 +83,6 @@
     }
     var c = pts.reduce(function (s, p) { return [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length]; }, [0, 0]);
     var r = pts.map(function (p) { return G.rot(p, a, c); });
-    if (options && options.miroir && alea.suivant() < 0.5) r = r.map(function (p) { return [-p[0], p[1]]; }).reverse();
     return { pts: r, rotation: a };
   }
   function lettres(alea, n, options) {
@@ -129,6 +129,7 @@
       }
     }
     var t = tourner(pts, alea, options), noms = lettres(alea, 3, options);
+    if (options && options.angles && ANGLES_EGAUX[type]) return emballer(type, t.pts, noms, droit, ANGLES_EGAUX[type].cotes, [], ANGLES_EGAUX[type].angles);
     return emballer(type, t.pts, noms, droit, egaux, []);
   }
   function sansEgalite(pts) {
@@ -136,11 +137,26 @@
     for (var i = 0; i < c.length; i++) for (var j = i + 1; j < c.length; j++) if (proches(c[i], c[j], 0.12)) return false;
     return true;
   }
+  function arcsEgaux(pts, noms, groupes) {
+    var nb = pts.length, rayon = nb > 6 ? 11 : 16, arcs = [];
+    groupes.forEach(function (g, k) { g.forEach(function (i) { arcs.push([noms[(i + nb - 1) % nb], noms[i], noms[(i + 1) % nb], { rayon: rayon, trait: k + 1 }]); }); });
+    return arcs;
+  }
   /** Côtés : c[i] = longueur de pts[i] pts[i+1]. */
   function cotesDe(pts) { return pts.map(function (p, i) { return G.distance(p, pts[(i + 1) % pts.length]); }); }
 
-  /** egaux : groupes d'indices de côtés (côté i = sommet i vers sommet i+1). */
-  function emballer(type, pts, noms, droits, egaux, infos) {
+  /**
+   * Codage par les angles : groupes de sommets dont les angles sont isométriques (petits arcs barrés).
+   * isocèle : CA = CB, donc angles en A et en B égaux ; trapèze isocèle : AB // CD, angles en A et en B égaux.
+   */
+  var ANGLES_EGAUX = {
+    equilateral: { cotes: [], angles: [[0, 1, 2]] },
+    isocele: { cotes: [], angles: [[0, 1]] },
+    rectangleIsocele: { cotes: [], angles: [[1, 2]] },
+    trapezeIsocele: { cotes: [], angles: [[0, 1], [2, 3]] }
+  };
+  /** egaux : groupes d'indices de côtés (côté i = sommet i vers sommet i+1) ; anglesEgaux : groupes de sommets. */
+  function emballer(type, pts, noms, droits, egaux, infos, anglesEgaux) {
     var points = {};
     pts.forEach(function (p, i) { points[noms[i]] = p; });
     var nb = pts.length, segments = [], anglesDroits = [];
@@ -154,7 +170,8 @@
       type: type, noms: noms, nom: noms.join(''), pts: pts, points: points, infos: infos,
       cotes: cotesDe(pts),
       angles: pts.map(function (p, k) { return G.angleEn(pts[(k + nb - 1) % nb], p, pts[(k + 1) % nb]); }),
-      codage: { points: points, segments: segments, anglesDroits: anglesDroits, polygones: [noms] }
+      anglesEgaux: (anglesEgaux || []).map(function (g) { return g.map(function (i) { return noms[i]; }); }),
+      codage: { points: points, segments: segments, anglesDroits: anglesDroits, polygones: [noms], arcs: arcsEgaux(pts, noms, anglesEgaux || []) }
     };
   }
 
@@ -209,6 +226,7 @@
     var infos = par.map(function (c) {
       return 'Les droites ' + noms[+c[0]] + noms[+c[1]] + ' et ' + noms[+c[3]] + noms[+c[4]] + ' sont parallèles.';
     });
+    if (options && options.angles && ANGLES_EGAUX[type]) return emballer(type, t.pts, noms, droits, ANGLES_EGAUX[type].cotes, infos, ANGLES_EGAUX[type].angles);
     return emballer(type, t.pts, noms, droits, egaux, infos);
   }
   function convexe(pts) {
@@ -238,14 +256,15 @@
     var pts = [];
     for (var i = 0; i < n; i++) pts.push(G.rot([2, 0], depart + 360 * i / n));
     var noms = 'ABCDEFGHIJKL'.slice(0, n).split('');
-    var r = emballer('regulier', pts, noms, [], [Array.apply(null, Array(n)).map(function (x, i) { return i; })], []);
+    var tous = Array.apply(null, Array(n)).map(function (x, i) { return i; });
+    var r = emballer('regulier', pts, noms, [], [tous], [], [tous]); // côtés ET angles isométriques
     r.codage.etiquettes = [];
     return r;
   }
 
   return {
     NOMS: NOMS, INCLUS: INCLUS, CARACTERISTIQUE: CARACTERISTIQUE, PROPRIETES: PROPRIETES, POLYGONES: POLYGONES,
-    estAussi: estAussi, proposable: proposable, triangle: triangle, quadrilatere: quadrilatere, polygoneRegulier: polygoneRegulier,
+    ANGLES_EGAUX: ANGLES_EGAUX, estAussi: estAussi, proposable: proposable, triangle: triangle, quadrilatere: quadrilatere, polygoneRegulier: polygoneRegulier,
     convexe: convexe, cotesDe: cotesDe
   };
 });
