@@ -9,7 +9,8 @@
  *   D2 figure tournée, deux propriétés, inclusions simples (vrai ou faux) ;
  *   D3 description en mots sans figure, cas moins habituels (hauteur extérieure, mesures limites) ;
  *   D4 trois propriétés à combiner, contre-exemple, étape fausse d'un programme de construction ;
- *   D5 (niveau 2) déduction en chaîne, lieux combinés, points de concours, justification « Si… alors… ».
+ *   D5 (niveau 2) raisonnement en plusieurs étapes, lieux combinés, points de concours, erreur à repérer.
+ * Les calculs d'angles (somme des angles, angle manquant) sont dans l'appli mesures/ (module F).
  * ctx.niveau sert au vocabulaire : ce qui est en vert dans les objectifs n'apparaît qu'au niveau 2.
  * Répartition avec l'appli mesures/ : ici les objectifs dont les exercices sont dans la partie
  * « Espace » (bleue) du livre ; les aires, périmètres et volumes restent dans mesures/.
@@ -434,149 +435,6 @@
   }
 
   /* =====================================================================
-   * 9e – Somme des angles d'un triangle (180°) et d'un quadrilatère (360°)
-   * ===================================================================== */
-  function genSommeAngles(alea, p, ctx) {
-    if (p >= 5) return genCarreEquilateral(alea, p, ctx);
-    var cas = p === 1 ? 'triangle' : p === 2 ? alea.choix(['quadri', 'rectangle']) : p === 3 ? alea.choix(['isoSommet', 'isoBase']) : alea.choix(['exterieur', 'trapezeRect', 'parallelo']);
-    var noms, a, b, c, d, valeur, enonce, etapes, pieges = [], figure = '', ask, angles, tri, f;
-    if (cas === 'triangle' || cas === 'rectangle') {
-      noms = alea.choix(['ABC', 'DEF', 'KLM', 'RST']).split('');
-      a = cas === 'rectangle' ? 90 : mesure(alea, 30, 100, 5); b = mesure(alea, 25, 175 - a - 20, 5); c = 180 - a - b;
-      angles = [a, b, c];
-      enonce = '<p>Dans le triangle ' + noms.join('') + ', ' + (cas === 'rectangle' ? 'l\'angle en ' + noms[0] + ' est droit' : 'l\'angle en ' + noms[0] + ' mesure ' + deg(a)) + ' et l\'angle en ' + noms[1] + ' mesure ' + deg(b) + '.</p>';
-      ask = 'Quelle est la mesure de l\'angle en ' + noms[2] + ' ?'; valeur = c;
-      pieges = [{ valeur: 360 - a - b, message: 'Tu as utilisé 360°, la somme des angles d\'un quadrilatère. Pour un triangle, c\'est 180°.' }, { valeur: a + b, message: 'Tu as additionné les deux angles connus. Il faut ensuite soustraire ce total de 180°.' }, { valeur: 180 - a, message: 'Tu as soustrait un seul des deux angles connus.' }];
-      etapes = [etape(1, 'La somme des angles d\'un triangle est 180°.'), etape(2, 'On soustrait les deux angles connus.', hm('180° – (' + deg(a) + ' + ' + deg(b) + ') = 180° – ' + deg(a + b) + ' = ' + deg(c)))];
-      figure = figureAngles(noms, angles, alea, p, [true, true, false], cas === 'rectangle' ? 0 : -1);
-    } else if (cas === 'quadri') {
-      noms = alea.choix(['ABCD', 'EFGH', 'KLMN', 'PQRS']).split('');
-      do { a = mesure(alea, 60, 130, 5); b = mesure(alea, 60, 130, 5); c = mesure(alea, 60, 130, 5); d = 360 - a - b - c; } while (d < 50 || d > 140 || [a, b, c].indexOf(90) >= 0);
-      angles = [a, b, c, d];
-      enonce = '<p>Dans le quadrilatère ' + noms.join('') + ', les angles en ' + noms[0] + ', ' + noms[1] + ' et ' + noms[2] + ' mesurent ' + deg(a) + ', ' + deg(b) + ' et ' + deg(c) + '.</p>';
-      ask = 'Quelle est la mesure de l\'angle en ' + noms[3] + ' ?'; valeur = d;
-      pieges = [{ valeur: 180 - a - b - c, message: 'Tu as utilisé 180°, la somme des angles d\'un triangle. Pour un quadrilatère, c\'est 360°.' }, { valeur: a + b + c, message: 'Tu as additionné les trois angles connus. Il faut ensuite soustraire ce total de 360°.' }];
-      etapes = [etape(1, 'La somme des angles d\'un quadrilatère est 360°.'), etape(2, 'On soustrait les trois angles connus.', hm('360° – (' + deg(a) + ' + ' + deg(b) + ' + ' + deg(c) + ') = 360° – ' + deg(a + b + c) + ' = ' + deg(d)))];
-      figure = figureQuadriAngles(noms, angles, alea, p);
-    } else if (cas === 'isoSommet' || cas === 'isoBase') {
-      noms = alea.choix(['ABC', 'DEF', 'KLM', 'RST']).split('');
-      var s; do { s = mesure(alea, 20, 140, cas === 'isoSommet' ? 10 : 2); } while (s === 60 || s === 90);
-      var base = (180 - s) / 2;
-      enonce = '<p>Le triangle ' + noms.join('') + ' est isocèle en ' + noms[2] + ' (' + noms[2] + noms[0] + ' = ' + noms[2] + noms[1] + '). ' +
-        (cas === 'isoSommet' ? 'L\'angle en ' + noms[2] + ' mesure ' + deg(s) + '.' : 'L\'angle en ' + noms[0] + ' mesure ' + deg(base) + '.') + '</p>';
-      ask = cas === 'isoSommet' ? 'Quelle est la mesure de l\'angle en ' + noms[0] + ' ?' : 'Quelle est la mesure de l\'angle en ' + noms[2] + ' ?';
-      valeur = cas === 'isoSommet' ? base : s;
-      pieges = cas === 'isoSommet' ? [{ valeur: 180 - s, message: 'Tu as trouvé la somme des deux angles à la base. Ils sont égaux : divise encore par 2.' }, { valeur: s, message: 'L\'angle au sommet ' + noms[2] + ' n\'est pas égal aux angles à la base : ce sont les angles en ' + noms[0] + ' et ' + noms[1] + ' qui sont égaux.' }]
-        : [{ valeur: 180 - base, message: 'Tu n\'as soustrait qu\'un angle à la base. Dans un triangle isocèle en ' + noms[2] + ', les angles en ' + noms[0] + ' et ' + noms[1] + ' sont égaux : il y en a deux à soustraire.' }, { valeur: base, message: 'L\'angle en ' + noms[2] + ' n\'est pas égal aux angles à la base.' }];
-      etapes = [etape(1, 'Le triangle est isocèle en ' + noms[2] + ' : les angles à la base, en ' + noms[0] + ' et en ' + noms[1] + ', sont égaux.'),
-        cas === 'isoSommet' ? etape(2, 'Les deux angles à la base se partagent ce qui reste de 180°.', hm('(180° – ' + deg(s) + ') : 2 = ' + deg(180 - s) + ' : 2 = ' + deg(base)))
-          : etape(2, 'On soustrait les deux angles à la base de 180°.', hm('180° – 2 · ' + deg(base) + ' = 180° – ' + deg(2 * base) + ' = ' + deg(s)))];
-      tri = Fo.triangle('isocele', alea, { tourner: p >= 2, noms: noms.join('') });
-    } else if (cas === 'exterieur') {
-      noms = alea.choix(['ABC', 'DEF', 'KLM', 'RST']).split('');
-      do { a = mesure(alea, 40, 80, 5); var ext = mesure(alea, 100, 150, 5); c = 180 - ext; b = 180 - a - c; } while (b < 25);
-      enonce = '<p>Dans le triangle ' + noms.join('') + ', l\'angle en ' + noms[0] + ' mesure ' + deg(a) + '. Le côté ' + noms[1] + noms[2] + ' est prolongé au-delà de ' + noms[2] + ' jusqu\'au point X : l\'angle ' + noms[1] + noms[2] + 'X est plat, et l\'angle ' + noms[0] + noms[2] + 'X mesure ' + deg(180 - c) + '.</p>';
-      ask = 'Quelle est la mesure de l\'angle en ' + noms[1] + ' du triangle ?'; valeur = b;
-      pieges = [{ valeur: 180 - a - (180 - c), message: 'L\'angle ' + noms[0] + noms[2] + 'X est à l\'extérieur du triangle. Calcule d\'abord l\'angle en ' + noms[2] + ' du triangle : 180° – ' + deg(180 - c) + '.' }, { valeur: c, message: 'Tu as trouvé l\'angle en ' + noms[2] + '. Il reste à calculer celui en ' + noms[1] + '.' }, { valeur: 180 - a, message: 'Il faut aussi soustraire l\'angle en ' + noms[2] + '.' }];
-      etapes = [etape(1, 'Les angles en ' + noms[2] + ' (intérieur et extérieur) forment un angle plat.', hm('180° – ' + deg(180 - c) + ' = ' + deg(c))),
-        etape(2, 'La somme des angles du triangle est 180°.', hm('180° – (' + deg(a) + ' + ' + deg(c) + ') = ' + deg(b)))];
-      figure = figureExterieur(noms, a, b, c, alea, p);
-    } else if (cas === 'trapezeRect') {
-      noms = alea.choix(['ABCD', 'EFGH', 'KLMN', 'PQRS']).split('');
-      c = mesure(alea, 50, 130, 5); while (c === 90) c = mesure(alea, 50, 130, 5);
-      d = 180 - c;
-      enonce = '<p>Le quadrilatère ' + noms.join('') + ' a deux angles droits, en ' + noms[0] + ' et en ' + noms[3] + '. L\'angle en ' + noms[1] + ' mesure ' + deg(c) + '.</p>';
-      ask = 'Quelle est la mesure de l\'angle en ' + noms[2] + ' ?'; valeur = d;
-      pieges = [{ valeur: 360 - c, message: 'N\'oublie pas les deux angles droits : il faut aussi les soustraire de 360°.' }, { valeur: 270 - c, message: 'Il y a deux angles droits, pas un seul.' }, { valeur: c, message: 'Les angles en ' + noms[1] + ' et ' + noms[2] + ' ne sont pas égaux : calcule avec la somme 360°.' }];
-      etapes = [etape(1, 'La somme des angles d\'un quadrilatère est 360°.'), etape(2, 'On soustrait les deux angles droits et l\'angle connu.', hm('360° – (90° + 90° + ' + deg(c) + ') = ' + deg(d)))];
-      figure = figureQuadriAngles([noms[0], noms[1], noms[2], noms[3]], [90, c, d, 90], alea, p, [0, 3]);
-    } else {
-      noms = alea.choix(['ABCD', 'EFGH', 'KLMN', 'PQRS']).split('');
-      a = mesure(alea, 50, 80, 5); b = 180 - a;
-      enonce = '<p>' + noms.join('') + ' est un parallélogramme. L\'angle en ' + noms[0] + ' mesure ' + deg(a) + '.</p>';
-      var quel = alea.choix([1, 2]);
-      ask = 'Quelle est la mesure de l\'angle en ' + noms[quel] + ' ?'; valeur = quel === 2 ? a : b;
-      pieges = quel === 2 ? [{ valeur: b, message: 'Les angles en ' + noms[0] + ' et ' + noms[2] + ' sont opposés : dans un parallélogramme, ils sont égaux.' }, { valeur: 360 - a, message: 'Il y a quatre angles dans un parallélogramme, pas deux.' }]
-        : [{ valeur: a, message: 'Les angles en ' + noms[0] + ' et ' + noms[1] + ' sont consécutifs, pas opposés : ils ne sont pas égaux.' }, { valeur: 360 - 3 * a, message: 'Seuls les angles opposés sont égaux : ' + noms[0] + ' et ' + noms[2] + ', ' + noms[1] + ' et ' + noms[3] + '.' }];
-      etapes = [etape(1, 'Dans un parallélogramme, les angles opposés sont égaux : l\'angle en ' + noms[2] + ' mesure aussi ' + deg(a) + '.'),
-        etape(2, 'Les angles en ' + noms[1] + ' et ' + noms[3] + ' sont égaux, et la somme des quatre angles vaut 360°.', hm('(360° – 2 · ' + deg(a) + ') : 2 = ' + deg(b)))];
-      if (quel === 2) etapes = [etapes[0]];
-      f = Fo.quadrilatere('parallelogramme', alea, { tourner: p >= 2, noms: noms.join('') });
-    }
-    if (tri) figure = dessiner(tri, { titre: 'Triangle ' + noms.join('') });
-    if (f) figure = dessiner(f, { titre: 'Parallélogramme ' + noms.join('') });
-    return Q({
-      type: p >= 4 ? 'probleme' : 'directe', enonce: enonce + (figure ? '<p class="petit">La figure n\'est pas en vraie grandeur : utilise les mesures données.</p>' : ''), figure: figure,
-      consigne: ask + ' Écris seulement le nombre.', reponse: { type: 'nombre', valeur: valeur }, suffixe: '°', pieges: pieges,
-      indice: cas === 'quadri' || cas === 'trapezeRect' ? 'La somme des angles d\'un quadrilatère est 360°.' : cas === 'parallelo' ? 'Dans un parallélogramme, les angles opposés sont égaux.' : cas.indexOf('iso') === 0 ? 'Dans un triangle isocèle, les deux angles à la base sont égaux.' : cas === 'exterieur' ? 'Un angle plat mesure 180° : commence par l\'angle en ' + noms[2] + ' du triangle.' : 'La somme des angles d\'un triangle est 180°.',
-      etapes: etapes, verification: 'Vérification : on additionne tous les angles et on doit retrouver ' + (cas === 'quadri' || cas === 'trapezeRect' || cas === 'parallelo' ? '360°.' : '180°.'),
-      rubrique: cas === 'quadri' || cas === 'trapezeRect' || cas === 'parallelo' ? R.quadrilatere : R.sommeTriangle, controle: { type: 'somme', cas: cas, valeur: valeur, donnees: [a, b, c, d] }
-    });
-  }
-  /** Triangle dessiné à partir de ses angles (mesures écrites sur la figure). */
-  function figureAngles(noms, an, alea, p, montrer, droit) {
-    var A = [0, 0], B = [4, 0], ang = an[0] * Math.PI / 180, bng = an[1] * Math.PI / 180;
-    var C = G.intersection(A, [Math.cos(ang), Math.sin(ang)], B, [4 - Math.cos(bng), Math.sin(bng)]);
-    var pts = {}, rotA = p >= 2 ? alea.entier(0, 359) : 0;
-    [A, B, C].forEach(function (q, i) { pts[noms[i]] = G.rot(q, rotA); });
-    var arcs = [];
-    if (montrer[0] && droit !== 0) arcs.push([noms[1], noms[0], noms[2], { texte: deg(an[0]) }]);
-    if (montrer[1]) arcs.push([noms[2], noms[1], noms[0], { texte: deg(an[1]) }]);
-    arcs.push([noms[0], noms[2], noms[1], { texte: '?' }]);
-    return G.dessin({ points: pts, polygones: [noms], arcs: arcs, anglesDroits: droit === 0 ? [[noms[1], noms[0], noms[2]]] : [], titre: 'Triangle ' + noms.join('') });
-  }
-  function figureQuadriAngles(noms, an, alea, p, droits) {
-    // quadrilatère convexe construit à partir de ses angles (côté AB horizontal, AD puis DC)
-    var A = [0, 0], B = [4.5, 0];
-    var dA = an[0], dB = 180 - an[1];
-    var D = G.rot([2.4, 0], dA), Cpt = G.intersection(B, G.rot([5.5, 0], dB, B), D, G.rot([D[0] + 1, D[1]], dA + an[3] - 180, D));
-    if (!Cpt || G.distance(Cpt, A) > 12) Cpt = [B[0] + 2 * Math.cos(dB * Math.PI / 180), B[1] + 2 * Math.sin(dB * Math.PI / 180)];
-    var pts = {}, r = p >= 2 ? alea.entier(0, 359) : 0;
-    [A, B, Cpt, D].forEach(function (q, i) { pts[noms[i]] = G.rot(q, r); });
-    var arcs = [], ad = [];
-    noms.forEach(function (nm, i) {
-      var prev = noms[(i + 3) % 4], next = noms[(i + 1) % 4];
-      if (droits && droits.indexOf(i) >= 0) ad.push([next, nm, prev]);
-      else arcs.push([next, nm, prev, { texte: i === noms.length - 1 && !droits ? '?' : (droits && i === 2 ? '?' : deg(an[i])) }]);
-    });
-    return G.dessin({ points: pts, polygones: [noms], arcs: arcs, anglesDroits: ad, titre: 'Quadrilatère ' + noms.join('') });
-  }
-  function figureExterieur(noms, a, b, c, alea, p) {
-    var A = [0, 0], B = [4, 0];
-    var C = G.intersection(A, [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)], B, [4 - Math.cos(b * Math.PI / 180), Math.sin(b * Math.PI / 180)]);
-    var X = [C[0] + (C[0] - B[0]) * 0.6, C[1] + (C[1] - B[1]) * 0.6];
-    var pts = {}; pts[noms[0]] = A; pts[noms[1]] = B; pts[noms[2]] = C; pts.X = X;
-    return G.dessin({ points: pts, polygones: [noms], segments: [[noms[2], 'X']], arcs: [[noms[1], noms[0], noms[2], { texte: deg(a) }], [noms[0], noms[1], noms[2], { texte: '?' }], ['X', noms[2], noms[0], { texte: deg(180 - c) }]], titre: 'Triangle ' + noms.join('') + ' et prolongement' });
-  }
-
-  /** D5 (N2) : carré ABCD et triangle équilatéral ABE à l'intérieur ; angles à déduire. */
-  function genCarreEquilateral(alea, p, ctx) {
-    var noms = alea.choix(['ABCD', 'EFGH', 'KLMN', 'PQRS']).split(''), E = alea.choix(['X', 'Y', 'Z', 'T']);
-    if (noms.indexOf(E) >= 0) E = 'W';
-    var cherche = alea.choix(['DAE', 'ADE', 'DEC']);
-    var A = noms[0], B = noms[1], C = noms[2], D = noms[3];
-    var val = { DAE: 30, ADE: 75, DEC: 150 }[cherche];
-    var nomAngle = { DAE: D + A + E, ADE: A + D + E, DEC: D + E + C }[cherche];
-    var pts = {}; pts[A] = [0, 0]; pts[B] = [4, 0]; pts[C] = [4, 4]; pts[D] = [0, 4]; pts[E] = [2, 2 * Math.sqrt(3)];
-    var figure = G.dessin({ points: pts, polygones: [[A, B, C, D]], segments: [[A, E, { marque: 1 }], [B, E, { marque: 1 }], [D, E], [C, E]], marques: [[A, B, 1]], anglesDroits: [[B, A, D]], titre: 'Carré ' + noms.join('') + ' et triangle équilatéral' });
-    var etapes = [etape(1, 'ABE est équilatéral : l\'angle ' + B + A + E + ' mesure 60°. Donc ' + hm('angle ' + D + A + E + ' = 90° – 60° = 30°') + '.')];
-    if (cherche !== 'DAE') etapes.push(etape(2, A + D + ' = ' + A + B + ' (côtés du carré) et ' + A + E + ' = ' + A + B + ' (côtés du triangle équilatéral) : le triangle ' + A + D + E + ' est isocèle en ' + A + '.', hm('angle ' + A + D + E + ' = (180° – 30°) : 2 = 75°')));
-    if (cherche === 'DEC') etapes.push(etape(3, 'De même, l\'angle ' + B + E + C + ' mesure 75°. Autour du point ' + E + ', les angles font un tour complet.', hm('angle ' + D + E + C + ' = 360° – 60° – 75° – 75° = 150°')));
-    return Q({
-      type: 'probleme',
-      enonce: '<p>' + noms.join('') + ' est un carré. Le point ' + E + ' est à l\'intérieur du carré, et le triangle ' + A + B + E + ' est équilatéral.</p>', figure: figure,
-      consigne: 'Quelle est la mesure de l\'angle ' + nomAngle + ' ? Écris seulement le nombre.',
-      reponse: { type: 'nombre', valeur: val }, suffixe: '°',
-      pieges: cherche === 'DAE' ? [{ valeur: 60, message: 'L\'angle de 60° est ' + B + A + E + ', dans le triangle. L\'angle ' + nomAngle + ' est ce qui reste de l\'angle droit en ' + A + '.' }]
-        : cherche === 'ADE' ? [{ valeur: 30, message: '30°, c\'est l\'angle ' + D + A + E + '. Le triangle ' + A + D + E + ' est isocèle en ' + A + ' : calcule ses angles à la base.' }, { valeur: 60, message: 'Le triangle ' + A + D + E + ' n\'est pas équilatéral : seuls ' + A + D + ' et ' + A + E + ' sont égaux.' }, { valeur: 150, message: 'Il faut encore partager ce reste entre les deux angles à la base : divise par 2.' }]
-          : [{ valeur: 90, message: 'Les angles autour du point ' + E + ' font 360° : 60° + 75° + 75° + l\'angle cherché.' }, { valeur: 120, message: 'Les angles ' + A + E + D + ' et ' + B + E + C + ' mesurent 75°, pas 60°.' }],
-      indice: 'Commence par l\'angle ' + D + A + E + ', puis cherche un triangle isocèle.',
-      etapes: etapes, verification: cherche === 'ADE' ? 'Vérification : 30° + 75° + 75° = 180°.' : cherche === 'DEC' ? 'Vérification : dans le triangle ' + D + E + C + ', les angles en ' + D + ' et ' + C + ' valent 90° – 75° = 15° ; 150° + 15° + 15° = 180°.' : '',
-      rubrique: R.sommeTriangle, controle: { type: 'carreEquilateral', cherche: cherche, valeur: val }
-    });
-  }
-
-  /* =====================================================================
    * 9e – Droites remarquables d'un triangle
    * (N1 : hauteur, médiatrice, bissectrice, cercles inscrit et circonscrit ;
    *  N2 en plus : médiane, centre de gravité, orthocentre)
@@ -915,8 +773,7 @@
         { nom: 'Quadrilatère décrit en mots', type: 'directe', pMin: 3, gen: genDecrire(false, false) },
         { nom: 'Vrai ou faux sur les quadrilatères', type: 'vraifaux', pMin: 2, gen: function (a, p, c) { return genVF(VF_QUADRI, a, p, c, 'quadrilateres'); } },
         { nom: 'Cocher les propriétés', type: 'choix', pMin: 3, gen: genProprietes(false) }] },
-    { id: 'A9-somme', module: 'A', annee: 9, theme: 'Angles', niveaux: [1, 2], titre: 'Somme des angles d\'un triangle (180°) et d\'un quadrilatère (360°)',
-      modeles: [{ nom: 'Angle manquant', type: 'directe', gen: genSommeAngles }] },
+    // Somme des angles et angle manquant : dans l'appli « Surfaces, solides et mesures » (mesures/, module F).
     { id: 'A9-droites', module: 'A', annee: 9, theme: 'Droites remarquables', niveaux: [1, 2], titre: 'Hauteurs, médiatrices, bissectrices, cercles inscrit et circonscrit (N2 : médianes, centre de gravité, orthocentre)',
       modeles: [
         { nom: 'Nommer la droite tracée', type: 'directe', gen: genDroiteRemarquable },

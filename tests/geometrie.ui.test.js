@@ -185,7 +185,7 @@ async function tousLesModeles(page, ctx, niveau) {
     verifier(await tousLesModeles(page, ctx, cf.profil.niveau) > 15, 'trop peu de modèles testés');
     verifier(await page.evaluate(function () { return !!localStorage.getItem('revisions.geometrie.progression'); }), 'progression non enregistrée');
     // clavier à l'écran : il écrit dans le champ actif
-    await page.evaluate(function () { var A = Geo, o = A.parId['A9-somme']; GeoApp.demarrerSerie([A.creerDepuis(o, o.modeles[0], new Maths.Alea(5), 1, { niveau: 1 })]); });
+    await page.evaluate(function () { var A = Geo, o = A.parId['A9-rapporteur']; GeoApp.demarrerSerie([A.creerDepuis(o, o.modeles[0], new Maths.Alea(5), 1, { niveau: 1 })]); });
     await toucher(page, '[data-reponse="0"]'); await toucher(page, '.clavier button:has-text("4")'); await toucher(page, '.clavier button:has-text("5")');
     verifier(await page.inputValue('#reponse') === '45', 'clavier à l\'écran (' + ctx + ')');
     // aperçu de l'enseignante
@@ -193,7 +193,7 @@ async function tousLesModeles(page, ctx, niveau) {
     for (var nv of ['Niveau 1', 'Niveau 2']) for (var d = 1; d <= 4; d++) {
       await page.click('[data-groupe="niveau"] button:has-text("' + nv + '")');
       await page.click('[data-groupe="difficulte"] button:has-text("' + d + '")');
-      verifier(await page.locator('.q-apercu').count() >= 18 && await page.locator('.erreur-apercu').count() === 0, 'aperçu incomplet ' + nv + ' ' + d);
+      verifier(await page.locator('.q-apercu').count() >= 12 && await page.locator('.erreur-apercu').count() === 0, 'aperçu incomplet ' + nv + ' ' + d);
       await pasDeDefilement(page, ctx + ' aperçu ' + nv + ' ' + d);
     }
     verifier(erreurs.length === 0, 'erreurs console (' + ctx + ') : ' + erreurs.join(' | '));

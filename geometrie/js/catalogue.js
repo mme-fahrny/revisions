@@ -27,8 +27,8 @@
   'use strict';
 
   var MODULES = [
-    { id: 'A', titre: 'Figures planes', description: 'Droites, angles, cercle, triangles, quadrilatères, polygones, droites remarquables, constructions.', debut: 9, pret: true,
-      paliers: ['Figure codée dans sa position habituelle, une seule propriété.', 'Figure tournée, deux propriétés, « un carré est aussi un losange ».', 'Figure décrite en mots, cas moins habituels (hauteur extérieure, mesures proches de 90°).', 'Trois propriétés à combiner, contre-exemple, étape fausse d\'une construction.', 'Déductions en chaîne, lieux géométriques combinés, justification « Si… alors… ».'] },
+    { id: 'A', titre: 'Figures planes', description: 'Droites, angles, cercle, triangles, quadrilatères, polygones, droites remarquables, constructions. Les calculs d\'angles sont dans l\'appli « Surfaces, solides et mesures ».', debut: 9, pret: true,
+      paliers: ['Figure codée dans sa position habituelle, une seule propriété.', 'Figure tournée, deux propriétés, « un carré est aussi un losange ».', 'Figure décrite en mots, cas moins habituels (hauteur extérieure, mesures proches de 90°).', 'Trois propriétés à combiner, contre-exemple, étape fausse d\'une construction.', 'Raisonnements en plusieurs étapes, lieux géométriques combinés, erreur à repérer.'] },
     { id: 'B', titre: 'Solides', description: 'Noms, faces, arêtes et sommets, développements, vues et perspectives.', debut: 9, pret: false },
     { id: 'C', titre: 'Transformations', description: 'Translations, symétries, rotations, agrandissements et réductions.', debut: 9, pret: false }
   ];

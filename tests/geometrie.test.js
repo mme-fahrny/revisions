@@ -87,24 +87,6 @@ var CENTRES = { 'circonscrit': 'médiatrices', 'inscrit': 'bissectrices', 'ortho
 var METHODES = { 'triangle équilatéral': 60, 'perpendiculaire': 90, 'angle de 60°, puis sa bissectrice': 30, 'angle droit, puis sa bissectrice': 45,
   'angle de 60°, puis prendre': 120, 'angle de 45° et prendre': 135, 'angle de 30° et prendre': 150, 'angle de 30°, puis sa bissectrice': 15 };
 
-/** Position d'un angle autour de I (sur d) ou de J (sur e) -> mesure, à partir des directions des côtés. */
-function mesureAngle(pos, a) {
-  // côtés : droite vers la droite (0°), sécante vers le haut (a), droite vers la gauche (180°), sécante vers le bas (a + 180)
-  var bornes = { HD: [0, a], HG: [a, 180], BG: [180, a + 180], BD: [a + 180, 360] }[pos];
-  return bornes[1] - bornes[0];
-}
-function relationAngles(p1, p2) {
-  if (p1.point === p2.point) return (p1.pos[0] !== p2.pos[0] && p1.pos[1] !== p2.pos[1]) ? 'opposes' : 'adjacents';
-  if (p1.pos === p2.pos) return 'correspondants';
-  var surD = p1.point === 'I' ? p1 : p2, surE = p1.point === 'I' ? p2 : p1;
-  var interieur = function (p) { return p.point === 'I' ? p.pos[0] === 'H' : p.pos[0] === 'B'; };
-  if (surD.pos[1] === surE.pos[1]) return 'autre';
-  if (interieur(surD) && interieur(surE)) return 'alternesInternes';
-  if (!interieur(surD) && !interieur(surE)) return 'alternesExternes';
-  return 'autre';
-}
-var NOMS_REL = { opposes: 'opposés par le sommet', adjacents: 'adjacents', correspondants: 'correspondants', alternesInternes: 'alternes-internes', alternesExternes: 'alternes-externes' };
-
 var verdicts = {}, positions = {};
 function verdict(q, vrai) {
   verifierQue(bonne(q).indexOf(vrai ? 'Vrai' : 'Faux') === 0, q.objectif + ' : verdict de la bonne réponse', brut(q.enonce));
@@ -148,13 +130,6 @@ function controler(q) {
       });
       verifierQue(q.choix.some(function (x) { return x.juste; }), cle + ' : aucune case à cocher', det);
       return;
-    case 'somme':
-      var cons = brut(q.consigne), dem = (cons.match(/angle en ([A-Z])/) || [])[1];
-      var v = { triangle: 180 - d[0] - d[1], rectangle: 90 - d[0], quadri: 360 - d[0] - d[1] - d[2],
-        isoSommet: (180 - d[0]) / 2, isoBase: 180 - 2 * d[0], exterieur: d[1] - d[0], trapezeRect: 180 - d[0] }[c.cas];
-      if (c.cas === 'parallelo') { var noms = brut(q.enonce).trim().slice(0, 4); v = noms.indexOf(dem) === 2 ? d[0] : 180 - d[0]; }
-      rep(v); return;
-    case 'carreEquilateral': rep({ DAE: 30, ADE: 75, DEC: 150 }[c.cherche]); return;
     case 'droiteRemarquable': bonneEst({ hauteur: 'Une hauteur', mediatrice: 'Une médiatrice', bissectrice: 'Une bissectrice', mediane: 'Une médiane' }[c.droite]); return;
     case 'centres':
       var cle2 = Object.keys(CENTRES).filter(function (x) { return det.indexOf(x) >= 0; })[0];
@@ -187,17 +162,6 @@ function controler(q) {
     case 'figureObtenue':
       bonneEst(NOM[c.forme === 'rectangleQ' ? 'rectangleQ' : (c.x * 2 === c.ab ? 'carre' : 'losange')]); return;
     case 'polyNom': bonneEst(POLY[c.n].charAt(0).toUpperCase() + POLY[c.n].slice(1) + ' régulier'); return;
-    case 'polyAngles':
-      rep({ centre: 360 / c.n, interieur: 180 - 360 / c.n, nDepuisCentre: c.n, nDepuisInterieur: c.n }[c.cas]);
-      if (c.cas === 'nDepuisCentre') rep(360 / d[0]);
-      if (c.cas === 'nDepuisInterieur') rep(360 / (180 - d[0]));
-      return;
-    case 'sommePolygone':
-      if (c.cas === 'somme') rep((c.n - 2) * 180);
-      else if (c.cas === 'regulier') rep((c.n - 2) * 180 / c.n);
-      else if (c.cas === 'nDepuisSomme') rep(d[0] / 180 + 2);
-      else rep((d.length + 1 - 2) * 180 - d.reduce(function (s, x) { return s + x; }, 0));
-      return;
     case 'axes': rep(c.forme === 'regulier' ? c.n : AXES[c.forme]); return;
     case 'contreExemple': verifierQue(true, cle, ''); return;
     case 'sansRapporteur':
@@ -205,18 +169,7 @@ function controler(q) {
       verifierQue(methode.length >= 1 && METHODES[methode[methode.length - 1]] === c.a, cle + ' : méthode', bonne(q) + ' / ' + c.a);
       return;
     case 'bissectrices': rep(c.depart / Math.pow(2, c.fois)); return;
-    case 'nomPaire':
-      var r = relationAngles(c.p1, c.p2);
-      verifierQue(r === c.rel, cle + ' : relation', JSON.stringify(c));
-      bonneEst(NOMS_REL[r]); return;
-    case 'calculPaire':
-      verifierQue(proche(mesureAngle(c.p1.pos, c.a), d.length ? d[0] : -1) || !d.length, cle + ' : angle donné', det);
-      rep(mesureAngle(c.p2.pos, c.a)); return;
-    case 'compSupp': rep((c.cas === 'comp' ? 90 : 180) - d[0]); return;
-    case 'siAlors': bonneEst('Si '); bonneEst('alors'); return;
-    case 'inscrit':
-      rep({ inscritDepuisCentre: d[0] / 2, centreDepuisInscrit: 2 * d[0], memeArc: d[0], isocele: (180 - d[0]) / 2 }[c.cas]); return;
-    case 'tangente': case 'thales': rep(90 - d[0]); return;
+    case 'tangente': rep(90 - d[0]); return;
     case 'vf': verdict(q, c.vrai); return;
   }
   verifierQue(false, 'contrôle inconnu : ' + c.type, det);
@@ -264,10 +217,12 @@ function commun(q, contexte) {
     verifierQue(m.every(function (x, i) { return m.indexOf(x) === i; }), cle + ' : deux réponses fausses avec le même message', brut(q.enonce) + m.join(' | '));
     var v = f(q.reponse.valeur).valeur();
     verifierQue(v >= 0 && v <= 1800 && Math.abs(Math.round(v * 100) - v * 100) < 1e-6, cle + ' : résultat hors bornes', brut(q.enonce) + ' -> ' + v);
-    if (q.suffixe === '°' && q.controle.type !== 'sommePolygone') verifierQue(v > 0 && v <= 360, cle + ' : angle hors bornes', brut(q.enonce) + ' -> ' + v);
+    if (q.suffixe === '°') verifierQue(v > 0 && v <= 360, cle + ' : angle hors bornes', brut(q.enonce) + ' -> ' + v);
   }
   if (q.mode === 'ordre') verifierQue(q.reponse.ordre.slice().sort().join() === q.etapesOrdre.map(function (x, i) { return i; }).join() && q.reponse.ordre.join() !== q.etapesOrdre.map(function (x, i) { return i; }).join() || q.etapesOrdre.length < 3, cle + ' : étapes déjà dans l\'ordre', '');
   // vocabulaire du niveau 2 (vert dans les objectifs) jamais au niveau 1
+  // les calculs d'angles sont dans l'appli mesures/ (module F) : aucun ici
+  verifierQue(['somme', 'carreEquilateral', 'polyAngles', 'sommePolygone', 'nomPaire', 'calculPaire', 'compSupp', 'siAlors', 'inscrit', 'thales'].indexOf(q.controle.type) < 0, cle + ' : calcul d\'angles en double avec mesures/', q.controle.type);
   if (q.niveauTest === 1) {
     verifierQue(!/alternes|ennéagone|hendécagone|cercle de Thalès|orthocentre|centre de gravité|médiane|lieu géométrique/i.test(tout), cle + ' : notion de niveau 2 au niveau 1', tout.slice(0, 200));
     if (q.objectif.indexOf('A9') === 0) verifierQue(!/rentrant|angle plein|sécantes|arc de cercle/i.test(tout) || q.objectif === 'A9-construction', cle + ' : notion de niveau 2 (9e) au niveau 1', tout.slice(0, 200));
