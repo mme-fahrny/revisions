@@ -12,6 +12,8 @@
  *     verification (HTML), rubrique, visuel,
  *     pieges: [{ valeur | champs, message }]   réponses fausses reconnues,
  *     controle (données pour le recalcul indépendant des tests) }
+ *   Autre réponse numérique : { type: 'approx', valeur, valeur314, arrondi, pi } quand le résultat n'est pas
+ *     un nombre décimal court : on accepte la valeur arrondie (touche π ou 3,14) et la valeur exacte « 63π ».
  *   finaliser() ajoute verifier(texte) et exemples().
  * Les messages de rétroaction sont du texte simple (pas de HTML).
  * Une réponse à plusieurs champs (durée) est transmise sous la forme « 1;30 ».
@@ -35,7 +37,16 @@
     volcap: 'Convertir les unités de volume en unités de capacité et inversement',
     masse: 'Unités de masse',
     temps: 'Convertir les unités de temps',
-    unitesTemps: 'Unités de temps'
+    unitesTemps: 'Unités de temps',
+    perimetre: 'Périmètre des surfaces usuelles', aires: 'Aire des surfaces usuelles', aireFigure: 'Calculer l\'aire d\'une figure',
+    formule: 'Calcul de la mesure d\'une grandeur à partir d\'une formule', secteur: 'Secteur circulaire', arc: 'Arc de cercle', disque: 'Cercle et disque',
+    triangles: 'Triangles particuliers', quadri: 'Quadrilatères particuliers', hauteurs: 'Hauteurs d\'un triangle et orthocentre',
+    rectangle: 'Triangle rectangle et vocabulaire', pythagore: 'Calculer la longueur d\'un segment en utilisant le théorème de Pythagore', reciproque: 'Prouver qu\'un triangle est rectangle en utilisant la réciproque du théorème de Pythagore',
+    solides: 'Volume des solides usuels', volSolide: 'Calculer le volume d\'un solide', polyedre: 'Polyèdre', prisme: 'Prisme droit', pave: 'Parallélépipède rectangle ou pavé droit', cylindre: 'Cylindre droit', pyramide: 'Pyramide', cone: 'Cône de révolution', sphere: 'Sphère et boule',
+    thales: 'Calculer la longueur d\'un segment en utilisant le théorème de Thalès', semblables: 'Triangles semblables', figSemblables: 'Figures semblables', homothetie: 'Homothétie',
+    sommeTriangle: 'Somme des angles d\'un triangle', opposes: 'Angles opposés par le sommet', adjacents: 'Angles adjacents', complementaires: 'Angles complémentaires', supplementaires: 'Angles supplémentaires', correspondants: 'Angles correspondants', altInternes: 'Angles alternes-internes', altExternes: 'Angles alternes-externes',
+    regulier: 'Angle au centre et angle intérieur d\'un polygone régulier', polygone: 'Polygone', inscrit: 'Angle inscrit dans un cercle', cercleThales: 'Cercle de Thalès d\'un segment',
+    vitesse: 'Vitesse moyenne', debit: 'Débit', masseVol: 'Masse volumique'
   };
 
   var PRENOMS = ['Léa', 'Noah', 'Elif', 'Luca', 'Amélie', 'Yanis', 'Sara', 'Mattia', 'Inès',
@@ -174,6 +185,45 @@
     return faux(q.reponse.messageFaux || 'Ce n\'est pas le bon résultat.');
   }
 
+  /* ---------- réponse arrondie ou exacte avec π ---------- */
+  var RANG_ARRONDI = ['à l\'unité', 'au dixième', 'au centième', 'au millième'];
+  function arrondir(x, n) { var k = Math.pow(10, n); return val(String(Math.round(x * k + (x < 0 ? -1e-7 : 1e-7)))).divise(k); }
+  /** Le nombre v est-il l'une des écritures arrondies de x (ou x314) ? */
+  function touche(v, x, x314, n) {
+    var a = arrondir(Math.min(x, x314), n), b = arrondir(Math.max(x, x314), n);
+    return v.compare(a) >= 0 && v.compare(b) <= 0;
+  }
+  /** Valeur arrondie de la réponse, écrite avec le nombre de décimales demandé. */
+  function texteApprox(r) {
+    return tn(arrondir(r.valeur, r.arrondi));
+  }
+  function verifierApprox(q, brut) {
+    var r = q.reponse, texte = sansUnite(nettoyer(brut), q.suffixe).replace(/π|pi/gi, 'p');
+    if (texte === '') return illisible('Écris ta réponse dans le champ.');
+    var coef = null;
+    var l = lecture(function () {
+      var arbre = Maths.analyser(texte), lettres = Maths.lettres(arbre);
+      if (lettres.some(function (x) { return x !== 'p'; })) throw new Maths.ErreurSaisie('Écris seulement un nombre : l\'unité est déjà affichée.', 0);
+      if (!lettres.length) return val(arrondir(Maths.evaluerApproche(arbre, {}), 9));
+      var un = Maths.evaluer(arbre, { p: 1 });
+      if (Maths.evaluer(arbre, { p: 2 }).egal(un.fois(2))) coef = un;
+      return arrondir(Maths.evaluerApproche(arbre, { p: Math.PI }), 9);
+    });
+    if (l.erreur) return l.erreur;
+    var v = l.v, n = r.arrondi, i, p;
+    if (coef) {
+      if (r.pi && coef.egal(r.pi)) return juste();
+      for (i = 0; i < q.pieges.length; i++) { p = q.pieges[i]; if (p.pi && coef.egal(p.pi)) return faux(p.message); }
+      v = arrondir(v.valeur(), n);
+    }
+    if (touche(v, r.valeur, r.valeur314, n) && nbDecimales(v) <= n) return juste();
+    var e = 0.5 * Math.pow(10, -n) + 1e-9, x = v.valeur();
+    if (nbDecimales(v) > n && x >= Math.min(r.valeur, r.valeur314) - e && x <= Math.max(r.valeur, r.valeur314) + e) return { juste: false, statut: 'forme', message: 'Ta valeur est bonne, mais elle n\'est pas arrondie comme demandé : arrondis ' + RANG_ARRONDI[n] + '.' };
+    for (i = 0; i < q.pieges.length; i++) { p = q.pieges[i]; if (Math.abs(x - p.reel) <= 2 * e || Math.abs(x - p.reel314) <= 2 * e || touche(v, p.reel, p.reel314, n)) return faux(p.message); }
+    if (Math.abs(x - r.valeur) <= Math.abs(r.valeur) * 0.02) return faux('Tu es tout près : garde tous les chiffres pendant le calcul et arrondis seulement à la fin, ' + RANG_ARRONDI[n] + '.');
+    return faux(r.messageFaux || 'Ce n\'est pas le bon résultat.');
+  }
+
   function verifierDuree(q, brut) {
     var u = q.reponse.unites, parties = nettoyer(brut).split(';').map(nettoyer);
     if (!parties.some(function (p) { return p !== ''; })) return illisible('Remplis les champs.');
@@ -200,6 +250,7 @@
   function verifier(q, texte) {
     switch (q.reponse.type) {
       case 'nombre': return verifierNombre(q, texte);
+      case 'approx': return verifierApprox(q, texte);
       case 'duree': return verifierDuree(q, texte);
       case 'choix': return verifierChoix(q, texte);
     }
@@ -214,6 +265,13 @@
       if (q.suffixe) j.push(tn(q.reponse.valeur) + ' ' + q.suffixe);
       f.push(tn(val(q.reponse.valeur).plus(1)), tn(val(q.reponse.valeur).fois(10)));
       q.pieges.forEach(function (p) { f.push(tn(p.valeur)); });
+    } else if (q.reponse.type === 'approx') {
+      var r = q.reponse, a = arrondir(r.valeur, r.arrondi);
+      j.push(tn(a), tn(arrondir(r.valeur314, r.arrondi)));
+      if (r.pi) j.push(tn(r.pi) + 'π');
+      if (q.suffixe) j.push(tn(a) + ' ' + q.suffixe);
+      f.push(tn(a.fois(2).plus(1)));
+      q.pieges.forEach(function (p) { f.push(p.pi && r.pi ? tn(p.pi) + 'π' : tn(p.valeur)); });
     } else if (q.reponse.type === 'duree') {
       var d = decomposer(q.reponse.secondes, q.reponse.unites);
       j.push(d.join(';'));
@@ -227,6 +285,8 @@
 
   function finaliser(q) {
     q.pieges = q.pieges || [];
+    // espaces insécables devant la ponctuation double (hors balises)
+    q.enonce = q.enonce.replace(/>[^<]+</g, function (s) { return s.replace(/ (?=[?!;:»])/g, NBSP).replace(/« /g, '«' + NBSP); });
     if (q.reponse.type === 'choix') q.mode = 'choix';
     if (q.reponse.type === 'nombre') {
       // un piège égal à la bonne réponse, ou deux pièges égaux, ne servent jamais
@@ -234,6 +294,12 @@
         return !val(p.valeur).egal(val(q.reponse.valeur)) && !t.slice(0, i).some(function (o) { return val(o.valeur).egal(val(p.valeur)); });
       });
       q.attenduHtml = hm(tn(q.reponse.valeur) + (q.suffixe ? NBSP + q.suffixe : ''));
+    } else if (q.reponse.type === 'approx') {
+      var ra = q.reponse;
+      q.pieges = q.pieges.filter(function (p, i, t) {
+        return !touche(p.valeur, ra.valeur, ra.valeur314, ra.arrondi) && Math.abs(p.reel - ra.valeur) > 2 * Math.pow(10, -ra.arrondi) && !t.slice(0, i).some(function (o) { return Math.abs(o.reel - p.reel) <= 2 * Math.pow(10, -ra.arrondi); });
+      });
+      q.attenduHtml = hm((ra.pi ? tn(ra.pi) + 'π' + (q.suffixe ? NBSP + q.suffixe : '') + ' ' : '') + '≈ ' + texteApprox(ra) + (q.suffixe ? NBSP + q.suffixe : ''));
     } else if (q.reponse.type === 'duree') {
       var d = decomposer(q.reponse.secondes, q.reponse.unites).join(';');
       q.pieges = q.pieges.filter(function (p, i, t) {
@@ -271,6 +337,7 @@
     UNITES: UNITES, SUITES: SUITES, RANGS: RANGS, NOMS_GRANDEURS: NOMS_GRANDEURS,
     convertir: convertir, mes: mes, relation: relation,
     SECONDES: SECONDES, texteDuree: texteDuree, texteHeure: texteHeure, decomposer: decomposer, texteChamps: texteChamps,
+    RANG_ARRONDI: RANG_ARRONDI, arrondir: arrondir, texteApprox: texteApprox,
     finaliser: finaliser, verifier: verifier, empreinte: empreinte, ressembleReference: ressembleReference
   };
 });

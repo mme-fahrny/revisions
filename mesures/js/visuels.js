@@ -7,6 +7,7 @@
  *     'tableau'  tableau de conversion : { unites, rangs (colonnes par unité), valeur, unite, egales: [{ u, e }] }
  *                l'élève place le chiffre des unités, puis choisit l'unité demandée
  *     'disque'   disque des minutes : l'élève colorie une partie décimale de l'heure
+ *     (autres)   scènes des modules B à G : voir scenes.js
  *     'frise'    frise du temps : { debut (minutes) }, l'élève avance par bonds
  * Aucun outil n'écrit la réponse : l'élève la lit, puis la note dans le champ.
  * Tous les contrôles sont des boutons ou des curseurs (toucher, souris, clavier).
@@ -172,8 +173,41 @@
     return { element: racine };
   }
 
+  /* =====================================================================
+   * Scènes des modules B à G (voir scenes.js) : un dessin et ses réglages
+   * ===================================================================== */
+  function scene(def) {
+    var S = global.MesuresScenes.SCENES[def.type], regl = S.reglages(def), v = regl.map(function (r) { return r.val; });
+    var racine = el('div', { 'class': 'outil outil-scene' }), dessin = el('div', { 'class': 'dessin-scene' });
+    var message = el('p', { 'class': 'message-outil', 'aria-live': 'polite' });
+    racine.appendChild(dessin);
+    regl.forEach(function (r, i) {
+      var id = 'reglage-' + (++compteur);
+      if (r.options) {
+        var g = el('div', { 'class': 'boutons-frise', role: 'group', 'aria-label': r.nom });
+        r.options.forEach(function (t, k) { g.appendChild(el('button', { type: 'button', 'class': 'bouton-secondaire option-scene', 'data-reglage': i, 'data-valeur': k, 'aria-pressed': String(k === r.val), texte: t, onclick: function () { v[i] = k; Array.prototype.forEach.call(g.children, function (b, j) { b.setAttribute('aria-pressed', String(j === k)); }); maj(); } })); });
+        racine.appendChild(g);
+        return;
+      }
+      var sortie = el('output', { 'class': 'valeur-scene', 'for': id, texte: r.dit(r.val) });
+      racine.appendChild(el('label', { 'for': id, 'class': 'etiquette-champ' }, [r.nom + (r.dit(r.val) ? ' : ' : ''), sortie]));
+      var c = el('input', { type: 'range', id: id, min: r.min, max: r.max, step: r.pas, value: r.val, 'data-reglage': i });
+      c.addEventListener('input', function () { v[i] = Math.round(Number(c.value) * 1000) / 1000; sortie.textContent = r.dit(v[i]); maj(); });
+      racine.appendChild(c);
+    });
+    racine.appendChild(message);
+    function maj() {
+      var d = S.dessin(def, v);
+      dessin.innerHTML = global.MesuresGeo.svg(d.els, Object.assign({ alt: 'Figure à manipuler' }, d.opts));
+      message.textContent = d.texte; message.className = 'message-outil ' + d.classe;
+    }
+    maj();
+    return { element: racine };
+  }
+
   global.MesuresVisuels = {
     creer: function (def) {
+      if (global.MesuresScenes.SCENES[def.type]) return scene(def);
       switch (def.type) {
         case 'tableau': return tableau(def);
         case 'disque': return disque(def);

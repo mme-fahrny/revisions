@@ -203,14 +203,22 @@
       zone.appendChild(fs);
     } else {
       // un champ par unité (« h » et « min » pour une durée), un seul clavier qui suit le champ actif
-      var unites = q.reponse.unites || [q.suffixe], champs = [];
+      var unites = q.reponse.unites || [q.suffixe], champs = [], boutonPi = null;
       var ligne = el('div', { 'class': 'ligne-champ' + (unites.length > 1 ? ' plusieurs-champs' : '') });
       var conteneurClavier = el('div', { 'class': 'conteneur-clavier' });
       unites.forEach(function (u, i) {
         var champ = el('input', { type: 'text', id: i ? 'reponse-' + (i + 1) : 'reponse', 'class': 'champ maths', 'data-reponse': i, 'aria-label': 'Ta réponse' + (u ? ', en ' + u : ''), autocomplete: 'off' });
         champs.push(champ);
+        if (q.reponse.type === 'approx' && q.reponse.pi) boutonPi = el('button', { type: 'button', 'class': 'bouton-secondaire bouton-pi', 'aria-label': 'Écrire π', texte: 'π', onclick: function () {
+          if (champ.readOnly) return;
+          var d = champ.selectionStart === null ? champ.value.length : champ.selectionStart, f = champ.selectionEnd === null ? d : champ.selectionEnd;
+          champ.value = champ.value.slice(0, d) + 'π' + champ.value.slice(f);
+          champ.setSelectionRange(d + 1, d + 1); champ.dispatchEvent(new Event('input', { bubbles: true }));
+          if (!tactile()) champ.focus({ preventScroll: true });
+        } });
         ligne.appendChild(el('span', { 'class': 'champ-unite' }, [champ, u ? el('span', { 'class': 'suffixe', texte: u }) : null]));
       });
+      if (boutonPi) ligne.appendChild(boutonPi);
       zone.appendChild(ligne);
       zone.appendChild(conteneurClavier);
       var actif = null;

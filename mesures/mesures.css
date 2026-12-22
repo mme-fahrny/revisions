@@ -238,3 +238,41 @@
 .arreter-serie { margin-top: .9rem; }
 .correction summary::before { content: "▸"; margin-right: .5rem; color: var(--accent); }
 .correction[open] summary::before { content: "▾"; }
+
+/* ---------- figures des modules B à G ---------- */
+.figure-geo { display: block; width: 100%; height: auto; margin: .6rem auto; }
+.figure-geo text { fill: var(--texte); font: 600 13px var(--police); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.figure-geo text.nom { font-style: italic; font-weight: 700; font-size: 14px; }
+.figure-geo path { stroke-linejoin: round; stroke-linecap: round; fill: none; stroke: var(--texte); stroke-width: 1.8; }
+.figure-geo .g-plein { fill: var(--accent); fill-opacity: .22; }
+.figure-geo .g-plein2 { fill: var(--info); fill-opacity: .22; }
+.figure-geo .g-plein3 { fill: var(--juste); fill-opacity: .22; }
+.figure-geo .g-pale { fill: var(--surface-2); }
+.figure-geo .g-trou { fill: var(--surface); }
+.figure-geo .g-vide { fill: none; }
+.figure-geo .g-haut, .figure-geo .g-cache { stroke-width: 1.3; stroke-dasharray: 5 4; }
+.figure-geo .g-cache { stroke: var(--texte-doux); }
+.figure-geo .g-cotation, .figure-geo .g-grille { stroke: var(--texte-doux); stroke-width: 1; }
+.figure-geo .g-grille { stroke: var(--bordure); }
+.figure-geo .g-face { fill: var(--accent); fill-opacity: .13; stroke: none; }
+.figure-geo .g-face.base { fill-opacity: .28; }
+.figure-geo .g-pli { fill: var(--surface-2); fill-opacity: .8; }
+.figure-geo .g-pli.base { fill: var(--accent); fill-opacity: .45; }
+.figure-geo .g-droit { stroke-width: 1.3; }
+.figure-geo .g-angle { stroke: var(--accent); stroke-width: 2.2; }
+.figure-geo .g-angle.deux { stroke: var(--info); }
+.figure-geo .g-fort { stroke: var(--accent); stroke-width: 3.2; }
+.figure-geo .g-fort1 { stroke: var(--faux); stroke-width: 2.4; }
+.figure-geo .g-fort2 { stroke: var(--info); stroke-width: 2.4; }
+.figure-geo .g-fort3 { stroke: var(--juste); stroke-width: 2.4; }
+.figure-geo .g-point { fill: var(--texte); }
+.note-figure { margin: -.2rem 0 .6rem; text-align: center; font-size: .9rem; color: var(--texte-doux); }
+.outil-scene input[type=range] { width: 100%; height: 44px; accent-color: var(--accent); }
+.option-scene[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-doux); }
+.bouton-pi { min-width: 48px; min-height: 48px; font-size: 1.25rem; }
+.etapes-preuve { list-style: none; margin: .4rem 0; padding: 0; }
+.etapes-preuve li { margin: .35rem 0; padding: .4rem .6rem; border: 1px solid var(--bordure); border-radius: 8px; }
+.option .figure-geo { max-width: 200px !important; margin: 0; }
+.fractionnaire { white-space: nowrap; }
+.figure-geo .g-contour { fill: var(--surface); stroke: var(--texte); stroke-width: 1.8; stroke-linejoin: round; }
+.figure-geo .g-contour.base { fill: var(--surface-2); }

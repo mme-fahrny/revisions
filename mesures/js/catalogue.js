@@ -19,9 +19,9 @@
 (function (racine, fabrique) {
   'use strict';
   if (typeof module === 'object' && module.exports) {
-    module.exports = fabrique(require('./outils.js'), [require('./module-a.js')]);
+    module.exports = fabrique(require('./outils.js'), ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(function (x) { return require('./module-' + x + '.js'); }));
   } else {
-    racine.Mesures = fabrique(racine.MesuresOutils, [racine.MesuresModuleA]);
+    racine.Mesures = fabrique(racine.MesuresOutils, ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(function (x) { return racine['MesuresModule' + x]; }));
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (O, fichiers) {
   'use strict';
@@ -29,9 +29,12 @@
   var MODULES = [
     { id: 'A', titre: 'Unités et conversions', description: 'Longueurs, aires, volumes, capacités, masses, temps, durées et horaires.', debut: 9, pret: true,
       paliers: ['Unités voisines, une seule conversion.', 'Unités plus éloignées, nombres décimaux, h et min.', 'Ares et hectares, volumes et capacités, heures décimales.', 'Sommes dans des unités différentes, durées avec pause, problèmes à deux étapes.', 'Trois unités à la fois, mesures à ranger, données superflues, problèmes à plusieurs étapes.'] },
-    { id: 'B', titre: 'Lignes et surfaces', description: 'Périmètres et aires des figures planes, disque, arcs et secteurs.', debut: 9, pret: false },
-    { id: 'C', titre: 'Triangle rectangle', description: 'Théorème de Pythagore, puis trigonométrie en 11e.', debut: 10, pret: false },
-    { id: 'D', titre: 'Solides', description: 'Volumes et aires des solides, développements.', debut: 9, pret: false },
+    { id: 'B', titre: 'Lignes et surfaces', description: 'Périmètres et aires des figures planes, disque, arcs et secteurs.', debut: 9, pret: true,
+      paliers: ['Une formule, dimensions données, figure affichée ; en 10e, disque avec le rayon.', 'Un nombre décimal, une longueur en trop, un diamètre au lieu du rayon.', 'Figure composée simple ou grandeur manquante ; en 10e, arc et secteur.', 'Problèmes en contexte, unités à convertir, figures composées.', 'Consigne peu guidée, grandeur intermédiaire à trouver, comparaisons et maximum.'] },
+    { id: 'C', titre: 'Triangle rectangle', description: 'Théorème de Pythagore, réciproque et problèmes.', debut: 10, pret: true,
+      paliers: ['Hypoténuse à calculer, longueurs entières ; relation à reconnaître.', 'Côté de l\'angle droit, ou hypoténuse à arrondir.', 'Réciproque, diagonale d\'un rectangle, hauteur d\'un triangle isocèle.', 'Losange, trapèze, situations de la vie courante.', 'Deux triangles à la suite ; en 11e, longueurs dans l\'espace et valeurs exactes.'] },
+    { id: 'D', titre: 'Solides', description: 'Volumes et aires des solides, développements.', debut: 9, pret: true,
+      paliers: ['Une formule, dimensions entières ; en 10e et 11e, aire de la base ou rayon donné.', 'Aire totale, une unité différente, un diamètre au lieu du rayon, aire de la base à calculer.', 'Dimension manquante, litres, solide composé ou aire d\'un cylindre.', 'Problèmes de la vie courante, théorème de Pythagore dans un solide, deux solides assemblés.', 'Trois unités mélangées, solides creux ou tronqués, rayon à trouver à partir du volume.'] },
     { id: 'E', titre: 'Thalès et figures semblables', description: 'Rapports égaux, calculs de longueurs, problèmes.', debut: 11, pret: false },
     { id: 'F', titre: 'Angles', description: 'Triangles, quadrilatères, polygones, angles et parallèles.', debut: 9, pret: false },
     { id: 'G', titre: 'Vitesse, débit, masse volumique', description: 'Grandeurs composées et changements d\'unités.', debut: 11, pret: false }
