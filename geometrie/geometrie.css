@@ -240,3 +240,10 @@
 .autre-appli { margin-top: 1.5rem; padding: .9rem 1rem; border-radius: var(--rayon, 10px); background: var(--surface-2); }
 .autre-appli h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
 .autre-appli ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+
+/* Module C : quadrillage, figure image, vecteur, axe */
+.figure-geo .fig-grille { stroke: var(--texte); stroke-opacity: .18; stroke-width: 1; }
+.figure-geo .fig-poly.fig-image { fill: var(--focus); fill-opacity: .35; }
+.figure-geo .fig-vecteur { stroke: var(--focus); stroke-width: 2.6; }
+.figure-geo .fig-fleche { fill: var(--focus); stroke: none; }
+.figure-geo .fig-axe { stroke: var(--accent); stroke-width: 2.4; }

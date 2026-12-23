@@ -91,6 +91,36 @@ function angleMethode(t) {
   return /angle voisin|autre moitié de la droite/.test(t) ? 180 - v : v;
 }
 
+/* ---------- module C : recalculs indépendants (droite ax + by = c, nombres complexes) ---------- */
+function transfoC(t, pts) {
+  return pts.map(function (P) {
+    var x = P[0], y = P[1];
+    if (t.type === 'translation') return [x + t.v[0], y + t.v[1]];
+    if (t.type === 'axiale') {
+      var l = { v: [1, 0], h: [0, 1], d1: [-1, 1], d2: [1, 1] }[t.axe.sorte], d = (l[0] * x + l[1] * y - t.axe.c) / (l[0] * l[0] + l[1] * l[1]);
+      return [x - 2 * d * l[0], y - 2 * d * l[1]];
+    }
+    var zx = x - t.o[0], zy = y - t.o[1], w;
+    if (t.type === 'centrale') w = [-zx, -zy];
+    else if (t.type === 'rotation') w = t.angle === 90 ? [-zy, zx] : [zy, -zx]; // multiplier par i ou par –i
+    else w = [t.k * zx, t.k * zy];
+    return [t.o[0] + w[0], t.o[1] + w[1]];
+  });
+}
+/** Famille d'isométrie lue sur f et son image g (sommets dans le même ordre). */
+function familleC(f, g) {
+  function cst(fn) { var r0 = fn(0); return f.every(function (_, i) { var ri = fn(i); return ri[0] === r0[0] && ri[1] === r0[1]; }); }
+  if (cst(function (i) { return [g[i][0] - f[i][0], g[i][1] - f[i][1]]; })) return 'translation';
+  if (cst(function (i) { return [g[i][0] + f[i][0], g[i][1] + f[i][1]]; })) return 'centrale';
+  if (cst(function (i) { return [g[i][0] + f[i][1], g[i][1] - f[i][0]]; }) || cst(function (i) { return [g[i][0] - f[i][1], g[i][1] + f[i][0]]; })) return 'rotation';
+  function aire(h) { var a = 0; h.forEach(function (p, i) { var q2 = h[(i + 1) % h.length]; a += p[0] * q2[1] - q2[0] * p[1]; }); return a; }
+  return aire(f) * aire(g) < 0 ? 'axiale' : '?';
+}
+var FAMILLE_C = { translation: 'Une translation', axiale: 'Une symétrie axiale', centrale: 'Une symétrie centrale', rotation: 'Une rotation d\'un quart de tour' };
+function nomC(t) {
+  return t.type === 'translation' ? 'La translation de vecteur v' : t.type === 'axiale' ? 'La symétrie d\'axe d' : t.type === 'centrale' ? 'La symétrie de centre O' : 'La rotation de centre O et d\'angle ' + (t.angle > 0 ? '+90°' : '–90°');
+}
+
 /* ---------- module B : recalculs indépendants ---------- */
 function aretesDe(sol) {
   var l = [];
@@ -148,7 +178,13 @@ function verdict(q, vrai) {
   (verdicts[k] = verdicts[k] || {})[vrai] = true;
 }
 
+function dansLeCadre(q) { // module C : rien ne déborde du dessin
+  if (!q.figure || q.objectif.charAt(0) !== 'C') return;
+  var vb = /viewBox="0 0 (\d+) (\d+)"/.exec(q.figure), w = +vb[1], h = +vb[2], re = /\b([xy][12]?|c[xy])="(-?[\d.]+)"/g, m;
+  while ((m = re.exec(q.figure))) { var lim = m[1].charAt(m[1].length > 1 && m[1].charAt(0) === 'c' ? 1 : 0) === 'x' ? w : h; verifierQue(+m[2] >= -2 && +m[2] <= lim + 2, q.objectif + ' : figure qui déborde', m[0]); }
+}
 function controler(q) {
+  dansLeCadre(q);
   var c = q.controle, cle = q.objectif + ' ' + q.modele + ' (' + c.type + ')', det = brut(q.enonce + ' ' + q.consigne);
   function rep(x) { verifierQue(q.reponse.type === 'nombre' && Math.abs(f(q.reponse.valeur).valeur() - x) < 1e-9, cle + ' : réponse fausse', det + ' -> ' + O.tn(q.reponse.valeur) + ' au lieu de ' + x); }
   function bonneEst(t) { verifierQue(bonne(q).indexOf(t) >= 0, cle + ' : mauvaise bonne réponse', det + ' | attendu « ' + t + ' », trouvé « ' + bonne(q) + ' »'); }
@@ -252,6 +288,37 @@ function controler(q) {
     case 'longueurPatron':
       if (c.cas === 'prisme') { verifierQue(Math.pow(Math.max.apply(null, c.cotes), 1) < c.cotes.reduce(function (s2, x) { return s2 + x; }, 0) - Math.max.apply(null, c.cotes), cle + ' : triangle impossible', c.cotes.join()); rep(c.cotes[0] + c.cotes[1] + c.cotes[2]); }
       else rep(c.cas === 'bande' ? c.a + c.b + c.a + c.b : c.b + c.c + c.b);
+      return;
+    case 'reconnaitre':
+      var gC = transfoC(c.transfo, c.f);
+      verifierQue(JSON.stringify(gC) === JSON.stringify(c.g), cle + ' : f′ n\'est pas l\'image de f', JSON.stringify(c));
+      if (!c.candidats) bonneEst(FAMILLE_C[familleC(c.f, c.g)]);
+      else q.choix.forEach(function (x) {
+        var t = c.candidats.filter(function (u) { return nomC(u) === brut(x.h).trim(); })[0];
+        verifierQue(!!t, cle + ' : choix sans transformation dessinée', brut(x.h));
+        if (t) verifierQue(!!x.juste === (JSON.stringify(transfoC(t, c.f)) === JSON.stringify(c.g)), cle + ' : choix mal corrigé', brut(x.h));
+      });
+      return;
+    case 'imagePoint':
+      var A0 = c.a, bonP = c.deux ? transfoC(c.deux[1], [transfoC(c.deux[0], [A0])[0]])[0] : transfoC(c.transfo, [A0])[0];
+      var justes = c.points.filter(function (x) { return x.p[0] === bonP[0] && x.p[1] === bonP[1]; });
+      verifierQue(justes.length === 1 && bonne(q) === 'Le point ' + justes[0].nom, cle + ' : mauvaise image', JSON.stringify(c) + ' ' + bonne(q));
+      c.points.forEach(function (x) { verifierQue(x.p[0] >= 0 && x.p[0] <= 10 && x.p[1] >= 0 && x.p[1] <= 8, cle + ' : point hors du quadrillage', JSON.stringify(x)); });
+      return;
+    case 'rapport':
+      var i0 = c.a[0] !== c.o[0] ? 0 : 1, kk = (c.img[i0] - c.o[i0]) / (c.a[i0] - c.o[i0]);
+      verifierQue(Math.abs((c.img[1 - i0] - c.o[1 - i0]) - kk * (c.a[1 - i0] - c.o[1 - i0])) < 1e-9, cle + ' : points non alignés', JSON.stringify(c));
+      var lu = Number(bonne(q).replace('k =', '').replace('–', '-').replace(/\s/g, '').replace(',', '.'));
+      verifierQue(Math.abs(lu - kk) < 1e-9, cle + ' : mauvais rapport', bonne(q) + ' / ' + kk);
+      return;
+    case 'conserve':
+      var CONS = { translation: 'longueurs angles parallélisme orientation directions sens', axiale: 'longueurs angles parallélisme', centrale: 'longueurs angles parallélisme orientation directions', rotation: 'longueurs angles parallélisme orientation' }[c.transfo];
+      q.choix.forEach(function (x) {
+        var mot = brut(x.h).replace(/^(Les|La|Le|L')\s*/i, '').split(' ')[0].replace(/^mesure$/, 'angles').replace(/^sens$/, 'sens');
+        if (/mesure des angles/.test(brut(x.h))) mot = 'angles';
+        verifierQue(!!x.juste === CONS.split(' ').indexOf(mot) >= 0, cle + ' : propriété mal corrigée', brut(x.h) + ' / ' + c.transfo);
+      });
+      verifierQue(q.choix.some(function (x) { return x.juste; }), cle + ' : aucune case juste', c.transfo);
       return;
     case 'solidePatron': bonneEst({ cube: 'Cube', pave: 'Pavé droit', prisme: 'Prisme droit à base triangulaire', pyramideCarree: 'Pyramide à base carrée', tetraedre: 'Pyramide à base triangulaire', cylindre: 'Cylindre', cone: 'Cône' }[c.solide]); return;
     case 'vf': verdict(q, c.vrai); return;

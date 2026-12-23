@@ -20,6 +20,8 @@
  *     cercles: [{ centre: 'O', rayon: r, classe, pointille }]
  *     arcsCercle: [{ centre: 'O', rayon, de: angle°, a: angle° }]
  *     textes: [{ x, y, t }]
+ *     grille: [L, H]                     quadrillage de (0, 0) à (L, H), sous la figure
+ *     segments : option fleche (pointe en B, pour un vecteur)
  *     titre: texte alternatif (accessibilité)
  *   }
  *   GeoFigures.rapporteur(def) -> SVG d'un angle posé sur un rapporteur (deux graduations)
@@ -138,6 +140,10 @@
     function trait(a, b) { traits.push([a, b]); }
     Object.keys(def.points).forEach(function (k) { P[k] = C.p(def.points[k]); });
     s.push('<svg xmlns="http://www.w3.org/2000/svg" class="figure-geo" viewBox="0 0 ' + C.w + ' ' + C.h + '" role="img" aria-label="' + echapper(def.titre || 'Figure') + '">');
+    if (def.grille) { // quadrillage sous la figure, de (0, 0) à (L, H)
+      for (var gx = 0; gx <= def.grille[0]; gx++) { var g1 = C.p([gx, 0]), g2 = C.p([gx, def.grille[1]]); s.push('<line class="fig-grille" x1="' + n(g1[0]) + '" y1="' + n(g1[1]) + '" x2="' + n(g2[0]) + '" y2="' + n(g2[1]) + '"/>'); }
+      for (var gy = 0; gy <= def.grille[1]; gy++) { var g3 = C.p([0, gy]), g4 = C.p([def.grille[0], gy]); s.push('<line class="fig-grille" x1="' + n(g3[0]) + '" y1="' + n(g3[1]) + '" x2="' + n(g4[0]) + '" y2="' + n(g4[1]) + '"/>'); }
+    }
     (def.cercles || []).forEach(function (c) {
       s.push('<circle class="fig-cercle' + (c.classe ? ' ' + c.classe : '') + (c.pointille ? ' fig-pointille' : '') + '" cx="' + n(P[c.centre][0]) + '" cy="' + n(P[c.centre][1]) + '" r="' + n(c.rayon * C.k) + '"/>');
     });
@@ -173,8 +179,12 @@
     (def.segments || []).forEach(function (sg) {
       var o = sg[2] || {}, a = P[sg[0]], b = P[sg[1]];
       s.push('<line class="fig-segment' + (o.classe ? ' ' + o.classe : '') + (o.pointille ? ' fig-pointille' : '') + '" x1="' + n(a[0]) + '" y1="' + n(a[1]) + '" x2="' + n(b[0]) + '" y2="' + n(b[1]) + '"/>');
-      trait(a, b);
+      if (!/fig-grille/.test(o.classe || '')) trait(a, b); // la grille ne gêne pas le placement des noms
       if (o.marque) s.push(marqueSegment(a, b, o.marque));
+      if (o.fleche) { // pointe de flèche en b (vecteur)
+        var df = [b[0] - a[0], b[1] - a[1]], lf = Math.hypot(df[0], df[1]), uf = [df[0] / lf, df[1] / lf], nf = [-uf[1], uf[0]];
+        s.push('<path class="fig-fleche' + (o.classe ? ' ' + o.classe : '') + '" d="M' + pt(b) + ' L' + pt([b[0] - uf[0] * 11 + nf[0] * 5, b[1] - uf[1] * 11 + nf[1] * 5]) + ' L' + pt([b[0] - uf[0] * 11 - nf[0] * 5, b[1] - uf[1] * 11 - nf[1] * 5]) + ' Z"/>');
+      }
       if (o.texte) {
         var m = milieu(a, b), d2 = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d2[0], d2[1]), v = [d2[1] / L, -d2[0] / L];
         if (o.cote === -1) v = [-v[0], -v[1]];

@@ -48,7 +48,9 @@
     inscrit: 'Cercle inscrit dans un triangle et bissectrices', hauteurs: 'Hauteurs d\'un triangle et orthocentre',
     medianes: 'Médianes et centre de gravité', quadrilatere: 'Quadrilatère', quadrilateresParticuliers: 'Quadrilatères particuliers',
     classementQuadrilateres: 'Classement des quadrilatères', siAlors: 'Si… alors…', contreExemple: 'Contre-exemple',
-    perspective: 'La perspective cavalière', developpement: 'Le développement', vues: 'Représentations d\'un solide'
+    perspective: 'La perspective cavalière', developpement: 'Le développement', vues: 'Représentations d\'un solide',
+    isometrie: 'Isométrie', translation: 'Translation', symetrieAxiale: 'Symétrie axiale', symetrieCentrale: 'Symétrie centrale',
+    rotation: 'Rotation', homothetie: 'Homothétie'
   };
 
   var PRENOMS = ['Léa', 'Noah', 'Elif', 'Luca', 'Amélie', 'Yanis', 'Sara', 'Mattia', 'Inès',

@@ -19,9 +19,9 @@
 (function (racine, fabrique) {
   'use strict';
   if (typeof module === 'object' && module.exports) {
-    module.exports = fabrique(require('./outils.js'), [require('./module-a.js'), require('./module-a2.js'), require('./module-b.js')]);
+    module.exports = fabrique(require('./outils.js'), [require('./module-a.js'), require('./module-a2.js'), require('./module-b.js'), require('./module-c.js')]);
   } else {
-    racine.Geo = fabrique(racine.GeoOutils, [racine.GeoModuleA, racine.GeoModuleA2, racine.GeoModuleB]);
+    racine.Geo = fabrique(racine.GeoOutils, [racine.GeoModuleA, racine.GeoModuleA2, racine.GeoModuleB, racine.GeoModuleC]);
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (O, fichiers) {
   'use strict';
@@ -31,7 +31,8 @@
       paliers: ['Figure codée dans sa position habituelle, une seule propriété.', 'Figure tournée, deux propriétés, « un carré est aussi un losange ».', 'Figure décrite en mots, cas moins habituels (hauteur extérieure, mesures proches de 90°).', 'Trois propriétés à combiner, contre-exemple, étape fausse d\'une construction.', 'Raisonnements en plusieurs étapes, lieux géométriques combinés, erreur à repérer.'] },
     { id: 'B', titre: 'Solides', description: 'Perspective cavalière, vues, repérage dans l\'espace, développements du pavé et du prisme. Noms des solides, développements du cube, aires et volumes : dans l\'appli « Surfaces, solides et mesures ».', debut: 9, pret: true,
       paliers: ['Cube vu de face, fuyantes vers la droite ; petit assemblage de cubes.', 'Pavé droit, fuyantes à droite ou à gauche, inclinaison de 30° ou 45° ; arête mal dessinée.', 'Solide vu par-dessous, vue de droite, développement à reconstituer, réduction d\'un tiers.', 'Prisme droit, assemblages plus grands, problèmes de développement.', 'Prisme droit vu sous tous les angles, cônes et pyramides à distinguer, repérage sur toutes les faces.'] },
-    { id: 'C', titre: 'Transformations', description: 'Translations, symétries, rotations, agrandissements et réductions.', debut: 9, pret: false }
+    { id: 'C', titre: 'Transformations', description: 'Translations, symétries axiales et centrales, rotations (isométries), homothéties. Révision : ce thème n\'est pas évalué.', debut: 9, pret: true,
+      paliers: ['Translation ou symétrie axiale, axe horizontal ou vertical.', 'Symétrie centrale et rotation d\'un quart de tour, sans éléments dessinés.', 'Axes obliques ; vecteur, axe et centre dessinés : choisir la bonne transformation ; rapports négatifs.', 'Deux isométries à la suite, propriétés conservées (directions, sens des vecteurs).', 'Toutes les transformations mêlées, rapports 0,5 et –0,5, pièges sur le sens de rotation.'] }
   ];
 
   /* Objectifs de géométrie traités dans l'appli « Surfaces, solides et mesures » (mesures/) : affichés sur l'accueil. */
@@ -39,7 +40,7 @@
     'Calculs d\'angles : somme des angles du triangle et du quadrilatère, angle manquant grâce aux propriétés d\'une figure.',
     'Angles opposés par le sommet, correspondants, alternes-internes et alternes-externes, complémentaires et supplémentaires (11e).',
     'Somme des angles d\'un polygone, polygones réguliers, angle inscrit et angle au centre, cercle de Thalès (11e).',
-    'Thalès, triangles semblables et rapport d\'homothétie.',
+    'Thalès, triangles semblables, longueurs et aires calculées avec le rapport d\'homothétie.',
     'Solides : noms, faces, arêtes et sommets, développements du cube, aires et volumes.'
   ];
 
