@@ -1,0 +1,249 @@
+/*
+ * geometrie/geometrie.css — styles propres à l'appli « Géométrie »
+ * (complète assets/commun.css ; couleurs = variables communes, clair et sombre)
+ */
+
+.petit { font-size: .95rem; color: var(--texte-doux); }
+
+/* ---------- Choix du module ---------- */
+.modules li { list-style: none; }
+.carte-module {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  width: 100%;
+  height: 100%;
+  padding: 1rem 1.1rem;
+  text-align: left;
+  font: inherit;
+  color: var(--texte);
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-left: 6px solid var(--accent);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  cursor: pointer;
+}
+.carte-module:hover { border-color: var(--accent); }
+.carte-module-titre { font-weight: 700; font-size: 1.1rem; }
+.carte-module-texte { color: var(--texte-doux); font-size: 1rem; }
+.carte-module-info { font-size: .9rem; color: var(--accent); font-weight: 600; }
+
+/* ---------- Réglages ---------- */
+.groupe-objectifs {
+  margin: 0 0 1rem;
+  padding: .6rem .8rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--surface);
+}
+.groupe-objectifs legend { font-weight: 700; padding: 0 .3rem; }
+.groupe-plusLoin { border-style: dashed; }
+.objectif {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  padding: .45rem .2rem;
+  min-height: 44px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--surface-2);
+}
+.objectif:last-child { border-bottom: 0; }
+.objectif input { width: 1.3rem; height: 1.3rem; margin-top: .2rem; flex: none; accent-color: var(--accent); }
+.objectif-texte { display: flex; flex-direction: column; min-width: 0; }
+.objectif-titre { font-weight: 600; }
+.objectif-info { font-size: .88rem; color: var(--texte-doux); }
+.actions-petites { margin-top: 0; }
+
+.bloc-difficulte {
+  margin: 1rem 0;
+  padding: .8rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+.bloc-difficulte > label { font-weight: 700; display: block; margin-bottom: .3rem; }
+.curseur-ligne { display: flex; align-items: center; gap: .6rem; }
+.curseur-ligne input[type=range] { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); }
+.difficulte-texte { margin: .3rem 0 0; color: var(--texte-doux); font-size: .95rem; }
+.message-erreur { color: var(--faux); min-height: 1.4em; margin: 0; }
+
+/* ---------- Question ---------- */
+.question-entete { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.avancement { margin: 0; font-weight: 700; }
+.barre-avancement {
+  flex: 1 1 8rem;
+  height: .6rem;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.barre-avancement span { display: block; height: 100%; background: var(--accent); }
+.etiquettes { display: flex; flex-wrap: wrap; gap: .35rem; margin: .6rem 0; }
+.etiquette-objectif { font-weight: 500; }
+.etiquette-plus-loin { background: var(--info-doux); color: var(--info); margin-left: .4rem; }
+
+.question {
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+}
+.enonce p { margin-bottom: .6rem; }
+.calcul {
+  font-size: 1.35rem;
+  text-align: center;
+  margin: .8rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: .2rem 0;
+}
+.consigne { color: var(--texte-doux); font-size: 1rem; }
+.calcul-eleve {
+  margin: .4rem 0 .8rem;
+  padding: .6rem .8rem .6rem 2.2rem;
+  background: var(--surface-2);
+  border-radius: var(--rayon);
+  font-size: 1.15rem;
+  overflow-x: auto;
+}
+.calcul-eleve li { margin: .2rem 0; }
+
+.ligne-champ { display: flex; align-items: center; gap: .5rem; }
+.ligne-champ .champ { flex: 1; min-width: 0; }
+.suffixe { font-weight: 600; white-space: nowrap; }
+
+.choix-reponses { border: 0; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 48px;
+  padding: .5rem .8rem;
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--surface);
+  cursor: pointer;
+}
+.option input { width: 1.2rem; height: 1.2rem; flex: none; accent-color: var(--accent); }
+.option:has(input:checked) { border-color: var(--accent); background: var(--accent-doux); }
+.option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.option-juste { border-color: var(--juste) !important; background: var(--juste-doux) !important; }
+.option-fausse { border-color: var(--faux) !important; background: var(--faux-doux) !important; }
+.option > span { min-width: 0; overflow-x: auto; }
+
+/* ---------- Correction ---------- */
+.correction {
+  margin-top: 1rem;
+  padding: .6rem .9rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--surface-2);
+}
+.correction summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.etapes { list-style: none; margin: .4rem 0; padding: 0; }
+.etapes li {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .15rem;
+  padding: .5rem 0;
+  border-bottom: 1px solid var(--bordure);
+}
+.etapes li:last-child { border-bottom: 0; }
+.etape-titre { font-weight: 800; font-size: .85rem; letter-spacing: .04em; color: var(--accent); }
+.etape-calcul { font-family: var(--police-maths); font-size: 1.15rem; overflow-x: auto; overflow-y: hidden; }
+@media (min-width: 48rem) {
+  .etapes li { grid-template-columns: 6.5rem 1fr 1fr; align-items: center; column-gap: 1rem; }
+  .etapes .etape-texte:last-child { grid-column: span 2; }
+}
+.verification { margin: .6rem 0 .2rem; }
+.renvoi { margin: .4rem 0 0; font-style: italic; color: var(--texte-doux); }
+
+/* ---------- Bilan ---------- */
+.score { font-size: 1.3rem; }
+.table-defilante { overflow-x: auto; }
+.table-bilan { width: 100%; border-collapse: collapse; background: var(--surface); }
+.table-bilan caption { text-align: left; font-weight: 700; padding: .4rem 0; }
+.table-bilan th, .table-bilan td { padding: .5rem .6rem; border-bottom: 1px solid var(--bordure); text-align: left; }
+.nombre-bilan { white-space: nowrap; font-weight: 700; text-align: right !important; }
+.bilan-ok .nombre-bilan { color: var(--juste); }
+.bilan-ko .nombre-bilan { color: var(--faux); }
+.bilan-moyen .nombre-bilan { color: var(--info); }
+
+/* fractions empilées dans les options et les calculs : pas de débordement */
+.frac { vertical-align: middle; }
+
+/* ---------- Champs de réponse ---------- */
+.champ-unite { display: flex; align-items: center; gap: .5rem; flex: 1; min-width: 0; }
+.plusieurs-champs { gap: .8rem; }
+.plusieurs-champs .champ { width: 100%; }
+.option:has(input:disabled):not(.option-juste) { opacity: .65; cursor: default; }
+.carte-inactive { opacity: .75; cursor: default; border-left-color: var(--bordure); box-shadow: none; }
+.carte-inactive:hover { border-color: var(--bordure); }
+.affirmation { font-size: 1.15rem; font-weight: 600; }
+.ligne { display: block; }
+.table-donnees { border-collapse: collapse; margin: .4rem 0 .8rem; }
+.table-donnees th, .table-donnees td { border: 1px solid var(--bordure); padding: .35rem .7rem; text-align: left; }
+.table-donnees th { background: var(--surface-2); }
+
+/* ---------- Figures (SVG produits par js/figures.js) ---------- */
+.zone-figure { margin: .8rem 0; padding: .4rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+.figure-geo { display: block; width: 100%; max-width: 30rem; height: auto; margin: 0 auto; overflow: visible; }
+.figure-geo .fig-poly { fill: var(--accent-doux); fill-opacity: .55; stroke: var(--texte); stroke-width: 2; stroke-linejoin: round; }
+.figure-geo .fig-segment, .figure-geo .fig-droite { stroke: var(--texte); stroke-width: 2; stroke-linecap: round; fill: none; }
+.figure-geo .fig-cercle, .figure-geo .fig-arc-cercle { fill: none; stroke: var(--texte); stroke-width: 2; }
+.figure-geo .fig-pointille { stroke-dasharray: 6 5; stroke-width: 1.6; }
+.figure-geo .fig-accent { stroke: var(--focus); stroke-width: 3.2; }
+.figure-geo .fig-marque { stroke: var(--texte); stroke-width: 2; }
+.figure-geo .fig-angle-droit { fill: none; stroke: var(--texte); stroke-width: 1.6; }
+.figure-geo .fig-arc { fill: none; stroke: var(--accent); stroke-width: 2; }
+.figure-geo .fig-point { stroke: var(--texte); stroke-width: 2; }
+.figure-geo .fig-nom, .figure-geo .fig-nom-droite { fill: var(--texte); font: italic 700 15px var(--police); }
+.figure-geo .fig-nom-droite { font-weight: 600; }
+.figure-geo .fig-cote, .figure-geo .fig-texte { fill: var(--texte); font: 600 13px var(--police); }
+.figure-geo .fig-texte-angle { fill: var(--accent); font: 700 13px var(--police); }
+/* rapporteur : graduation extérieure et intérieure */
+.rapporteur .rap-fond { fill: var(--surface-2); stroke: var(--texte-doux); stroke-width: 1.5; }
+.rapporteur .rap-trait { stroke: var(--texte-doux); stroke-width: 1; }
+.rapporteur .rap-ext { fill: var(--texte); font: 600 10px var(--police); }
+.rapporteur .rap-int { fill: var(--info); font: 600 9px var(--police); }
+.rapporteur .rap-cote { stroke: var(--focus); stroke-width: 2.5; }
+.rapporteur .rap-centre { fill: var(--texte); }
+.infos-figure { color: var(--texte-doux); }
+.programme { margin: .4rem 0 .8rem 1.2rem; padding: 0; }
+.programme li { margin: .2rem 0; }
+
+/* ---------- Étapes à remettre dans l'ordre ---------- */
+.liste-ordre { list-style: decimal; margin: 0; padding: 0 0 0 1.6rem; display: grid; gap: .5rem; }
+.etape-ordre { padding: .5rem .5rem .5rem .7rem; border: 2px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+.etape-ordre { display: list-item; }
+.etape-ordre-texte { display: block; overflow-wrap: anywhere; }
+.etape-ordre-boutons { display: flex; gap: .4rem; justify-content: flex-end; margin-top: .3rem; }
+.bouton-ordre { min-width: 44px; min-height: 44px; border: 2px solid var(--accent); border-radius: 10px; background: var(--surface); color: var(--accent); font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+.bouton-ordre:hover:not(:disabled) { background: var(--accent-doux); }
+.bouton-ordre:disabled { opacity: .35; cursor: default; border-color: var(--bordure); color: var(--texte-doux); }
+.bouton-ordre:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.arreter-serie { margin-top: .9rem; }
+.correction summary::before { content: "▸"; margin-right: .5rem; color: var(--accent); }
+.correction[open] summary::before { content: "▾"; }
+
+/* ---------- Module B : solides ---------- */
+.figure-geo .fig-case { fill: var(--accent-doux); fill-opacity: 1; stroke: var(--texte); stroke-width: 1.6; }
+.figure-geo .fig-cube-avant { fill: var(--surface); fill-opacity: 1; stroke: var(--texte); stroke-width: 1.4; stroke-linejoin: round; }
+.figure-geo .fig-cube-dessus { fill: var(--accent-doux); fill-opacity: 1; stroke: var(--texte); stroke-width: 1.4; stroke-linejoin: round; }
+.figure-geo .fig-cube-cote { fill: var(--surface-2); fill-opacity: 1; stroke: var(--texte); stroke-width: 1.4; stroke-linejoin: round; }
+.figure-geo .fig-cube-marque { fill: var(--focus); fill-opacity: .75; }
+.option .figure-geo { max-width: 10rem; margin: .3rem 0 0; }
+.nom-dessin { display: block; font-weight: 600; }
+.autre-appli { margin-top: 1.5rem; padding: .9rem 1rem; border-radius: var(--rayon, 10px); background: var(--surface-2); }
+.autre-appli h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.autre-appli ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+
+/* Module C : quadrillage, figure image, vecteur, axe */
+.figure-geo .fig-grille { stroke: var(--texte); stroke-opacity: .18; stroke-width: 1; }
+.figure-geo .fig-poly.fig-image { fill: var(--focus); fill-opacity: .35; }
+.figure-geo .fig-vecteur { stroke: var(--focus); stroke-width: 2.6; }
+.figure-geo .fig-fleche { fill: var(--focus); stroke: none; }
+.figure-geo .fig-axe { stroke: var(--accent); stroke-width: 2.4; }
